@@ -1,0 +1,15 @@
+from api_spec import B
+RPT = [tuple(r) for r in B['rpt']]
+C = 'Invoice currency; no conversion between currencies.'; N = 'No money values.'
+RPT += [
+ ('RPT-19', 'Recurring revenue', 'Subscriptions and billing', 'Month, plan', 'plan, active companies, billed outlets, monthly recurring amount', 'Sum monthly price; annual contracts count annual price divided by 12. Growth annual USD 600 counts USD 50. Trials count zero.', 'subscriptions, plans, subscription_addons', 'sub.platform_invoices:V', 'By plan and month', C),
+ ('RPT-20', 'Overdue accounts', 'Subscriptions and billing', 'As-of date', 'company, invoice, due date, days overdue, balance, next step', 'Balance = total less confirmed payments and issued credits. Bands 1–14, 15–29, 30–89 and 90+ days.', 'platform_invoices, platform_payments, credit_notes, dunning_events', 'sub.dunning:V', 'By band', C),
+ ('RPT-21', 'Trials and conversion', 'Tenant onboarding', 'Trial start interval', 'started, converted, expired, conversion rate, median days', 'Converted trials divided by trials whose end date has passed.', 'subscriptions, tenants', 'ten.tenants:V', 'By month and plan', N),
+ ('RPT-22', 'Client losses', 'Tenant onboarding', 'Month', 'opening companies, closed, reason, loss rate', 'Closed companies divided by paying companies at the start of the month.', 'lifecycle_events, subscriptions', 'ten.lifecycle:V', 'By reason', N),
+ ('RPT-23', 'Usage and limits', 'Plans and entitlements', 'Period, company', 'company, entitlement, used, peak, limit, percent', 'Peak divided by effective limit. Unlimited shows no percentage.', 'usage_counters, plan_features, entitlement_overrides', 'pln.usage:V', 'By company', N),
+ ('RPT-24', 'Support performance', 'Platform administration', 'Date interval', 'severity, tickets, response on time, median resolution', 'First responses within target divided by all tickets with a target.', 'support_tickets', 'pad.support_tickets:V', 'By severity and plan', N),
+ ('RPT-25', 'Support access log', 'Platform administration', 'Company, date interval', 'agent, ticket, approver, start, end, pages, refused actions', 'One row per grant with counts from audit events.', 'support_grants, audit_events', 'pad.support_grants:V', 'By company', N),
+ ('RPT-26', 'Service availability', 'Platform administration', 'Month, component', 'component, scheduled minutes, down minutes, availability', 'Scheduled less down minutes, divided by scheduled. 43.2 of 43,200 minutes down gives 99.90%.', 'incidents', 'pad.incidents:V', 'By component', N),
+ ('RPT-27', 'Offline trading', 'Offline continuity', 'Outlet, date interval', 'terminal, offline minutes, receipts, cash, conflicts, unused numbers', 'Applied events by lease; unused numbers are reserved less used.', 'offline_leases, offline_batches, offline_events, sync_conflicts', 'off.batches:V', 'By outlet and terminal', 'Separate column by currency.'),
+ ('RPT-28', 'Tenant isolation evidence', 'Data governance', 'Release or run date', 'table, row policy, forced, test result, last run', 'Tables with forced policy and passed test divided by all tenant tables. Target is 100%.', 'tenants', 'dgv.isolation:V', 'By module', N),
+]

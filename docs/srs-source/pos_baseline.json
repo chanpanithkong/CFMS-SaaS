@@ -1,0 +1,4433 @@
+{
+ "modules": [
+  [
+   "M01",
+   "IAM",
+   "Outlet administration",
+   "outlets, terminals, users, grants",
+   "Merchant provisioning",
+   1,
+   false
+  ],
+  [
+   "M02",
+   "MNU",
+   "Menu and modifiers",
+   "menu items, variants, modifier groups, options",
+   "IAM and outlet scope",
+   1,
+   false
+  ],
+  [
+   "M03",
+   "PRC",
+   "Prices, deals and charges",
+   "price books, offers, charges, overrides",
+   "IAM and outlet scope",
+   1,
+   false
+  ],
+  [
+   "M04",
+   "FLR",
+   "Tables and guest service",
+   "areas, dining tables, table sessions, seat allocations",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M05",
+   "ORD",
+   "Order entry and fulfillment",
+   "orders, order lines, line options, handoffs",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M06",
+   "KDS",
+   "Kitchen and barista display",
+   "stations, tickets, ticket items, remakes",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M07",
+   "BIL",
+   "Checks, splitting and receipts",
+   "checks, check lines, splits, receipts",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M08",
+   "PAY",
+   "Payments and refunds",
+   "tenders, payment events, refunds, fx rates",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M09",
+   "REC",
+   "Recipes and batch preparation",
+   "recipes, components, prep batches, usage events",
+   "IAM and outlet scope",
+   1,
+   false
+  ],
+  [
+   "M10",
+   "INV",
+   "Ingredients and outlet stock",
+   "ingredients, lots, movements, locations",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M11",
+   "PUR",
+   "Purchasing and branch transfers",
+   "suppliers, purchase orders, goods receipts, transfers",
+   "IAM and outlet scope",
+   3,
+   false
+  ],
+  [
+   "M12",
+   "CNT",
+   "Waste and stock counts",
+   "waste, counts, count lines, adjustments",
+   "IAM and outlet scope",
+   3,
+   false
+  ],
+  [
+   "M13",
+   "CRM",
+   "Customers and loyalty",
+   "customers, loyalty rules, point events, consents",
+   "IAM and outlet scope",
+   3,
+   false
+  ],
+  [
+   "M14",
+   "DLV",
+   "Pickup and delivery",
+   "channel orders, pickup queue, dispatches, partner settlements",
+   "IAM and outlet scope",
+   3,
+   false
+  ],
+  [
+   "M15",
+   "FIN",
+   "Shift close and accounting",
+   "shifts, cash entries, closings, journals",
+   "IAM and outlet scope",
+   2,
+   false
+  ],
+  [
+   "M16",
+   "RPT",
+   "Reporting and audit",
+   "report runs, audit events, imports, device jobs",
+   "IAM and outlet scope",
+   4,
+   false
+  ]
+ ],
+ "stdcols": {
+  "master": "UUID id, tenant_id, created_at, created_by, outlet scope as applicable; updated_at, updated_by, row_version",
+  "doc": "UUID id, tenant_id, created_at, created_by, outlet scope as applicable; updated_at, updated_by, row_version, doc_no and status",
+  "ledger": "UUID id, tenant_id, created_at, created_by, outlet scope as applicable; immutable event"
+ },
+ "letters": {
+  "list": "V",
+  "create": "C",
+  "get": "V",
+  "update": "U",
+  "activate": "M",
+  "history": "V",
+  "pair": "M",
+  "revoke": "M",
+  "disable": "M",
+  "assign": "M",
+  "login": "V",
+  "challenge": "V",
+  "refresh": "V",
+  "logout": "V",
+  "publish": "M",
+  "retire": "M",
+  "pause": "M",
+  "approve": "M",
+  "reject": "M",
+  "seat": "M",
+  "release": "M",
+  "move": "M",
+  "merge": "M",
+  "submit": "M",
+  "cancel": "M",
+  "open": "M",
+  "amend": "M",
+  "void": "M",
+  "add": "M",
+  "apply": "M",
+  "complete": "M",
+  "acknowledge": "M",
+  "ready": "M",
+  "start": "M",
+  "finish": "M",
+  "authorize": "M",
+  "calculate": "M",
+  "close": "M",
+  "allocate": "M",
+  "commit": "M",
+  "reverse": "M",
+  "issue": "M",
+  "reprint": "M",
+  "post": "M",
+  "reconcile": "M",
+  "ingest": "M",
+  "validate": "M",
+  "receive": "M",
+  "quarantine": "M",
+  "suspend": "M",
+  "dispatch": "M",
+  "dispute": "M",
+  "record": "M",
+  "freeze": "M",
+  "recount": "M",
+  "register": "M",
+  "award": "M",
+  "redeem": "M",
+  "withdraw": "M",
+  "accept": "M",
+  "announce": "M",
+  "collect": "M",
+  "review": "M",
+  "export": "M",
+  "run": "M",
+  "retry": "M"
+ },
+ "reason": [
+  "cancel",
+  "disable",
+  "dispute",
+  "reject",
+  "reverse",
+  "revoke",
+  "void"
+ ],
+ "idem": [
+  "accept",
+  "approve",
+  "authorize",
+  "award",
+  "close",
+  "commit",
+  "complete",
+  "dispatch",
+  "ingest",
+  "issue",
+  "open",
+  "post",
+  "receive",
+  "record",
+  "redeem",
+  "register",
+  "release",
+  "retry",
+  "reverse",
+  "start",
+  "submit"
+ ],
+ "errs": {
+  "STALE_VERSION": [
+   "commit",
+   "start",
+   "submit"
+  ],
+  "APPROVAL_REQUIRED": [
+   "dispatch",
+   "post"
+  ]
+ },
+ "jobs": [
+  "export",
+  "run"
+ ],
+ "res": [
+  {
+   "mod": "IAM",
+   "key": "outlets",
+   "path": "outlets",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-IAM-001",
+    "API-IAM-002",
+    "API-IAM-003",
+    "API-IAM-004",
+    "API-IAM-005",
+    "API-IAM-006"
+   ]
+  },
+  {
+   "mod": "IAM",
+   "key": "terminals",
+   "path": "terminals",
+   "crud": "LCRU",
+   "acts": [
+    "pair",
+    "revoke"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-IAM-007",
+    "API-IAM-008",
+    "API-IAM-009",
+    "API-IAM-010",
+    "API-IAM-011",
+    "API-IAM-012",
+    "API-IAM-013"
+   ]
+  },
+  {
+   "mod": "IAM",
+   "key": "users",
+   "path": "users",
+   "crud": "LCRU",
+   "acts": [
+    "disable"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-IAM-014",
+    "API-IAM-015",
+    "API-IAM-016",
+    "API-IAM-017",
+    "API-IAM-018",
+    "API-IAM-019"
+   ]
+  },
+  {
+   "mod": "IAM",
+   "key": "grants",
+   "path": "grants",
+   "crud": "LCRU",
+   "acts": [
+    "assign",
+    "revoke"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-IAM-020",
+    "API-IAM-021",
+    "API-IAM-022",
+    "API-IAM-023",
+    "API-IAM-024",
+    "API-IAM-025",
+    "API-IAM-026"
+   ]
+  },
+  {
+   "mod": "IAM",
+   "key": "auth",
+   "path": "auth",
+   "crud": "",
+   "acts": [],
+   "cacts": [
+    "login",
+    "challenge",
+    "refresh",
+    "logout"
+   ],
+   "gets": [],
+   "igets": [],
+   "idem": false,
+   "ids": [
+    "API-IAM-027",
+    "API-IAM-028",
+    "API-IAM-029",
+    "API-IAM-030"
+   ]
+  },
+  {
+   "mod": "MNU",
+   "key": "menu_items",
+   "path": "menu-items",
+   "crud": "LCRU",
+   "acts": [
+    "publish",
+    "retire"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-MNU-001",
+    "API-MNU-002",
+    "API-MNU-003",
+    "API-MNU-004",
+    "API-MNU-005",
+    "API-MNU-006",
+    "API-MNU-007"
+   ]
+  },
+  {
+   "mod": "MNU",
+   "key": "variants",
+   "path": "variants",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-MNU-008",
+    "API-MNU-009",
+    "API-MNU-010",
+    "API-MNU-011",
+    "API-MNU-012",
+    "API-MNU-013"
+   ]
+  },
+  {
+   "mod": "MNU",
+   "key": "modifier_groups",
+   "path": "modifier-groups",
+   "crud": "LCRU",
+   "acts": [
+    "publish"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-MNU-014",
+    "API-MNU-015",
+    "API-MNU-016",
+    "API-MNU-017",
+    "API-MNU-018",
+    "API-MNU-019"
+   ]
+  },
+  {
+   "mod": "MNU",
+   "key": "options",
+   "path": "options",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-MNU-020",
+    "API-MNU-021",
+    "API-MNU-022",
+    "API-MNU-023",
+    "API-MNU-024",
+    "API-MNU-025"
+   ]
+  },
+  {
+   "mod": "PRC",
+   "key": "price_books",
+   "path": "price-books",
+   "crud": "LCRU",
+   "acts": [
+    "publish"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-PRC-001",
+    "API-PRC-002",
+    "API-PRC-003",
+    "API-PRC-004",
+    "API-PRC-005",
+    "API-PRC-006"
+   ]
+  },
+  {
+   "mod": "PRC",
+   "key": "offers",
+   "path": "offers",
+   "crud": "LCRU",
+   "acts": [
+    "activate",
+    "pause"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-PRC-007",
+    "API-PRC-008",
+    "API-PRC-009",
+    "API-PRC-010",
+    "API-PRC-011",
+    "API-PRC-012",
+    "API-PRC-013"
+   ]
+  },
+  {
+   "mod": "PRC",
+   "key": "charges",
+   "path": "charges",
+   "crud": "LCRU",
+   "acts": [
+    "publish"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-PRC-014",
+    "API-PRC-015",
+    "API-PRC-016",
+    "API-PRC-017",
+    "API-PRC-018",
+    "API-PRC-019"
+   ]
+  },
+  {
+   "mod": "PRC",
+   "key": "overrides",
+   "path": "overrides",
+   "crud": "LCRU",
+   "acts": [
+    "approve",
+    "reject"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PRC-020",
+    "API-PRC-021",
+    "API-PRC-022",
+    "API-PRC-023",
+    "API-PRC-024",
+    "API-PRC-025",
+    "API-PRC-026"
+   ]
+  },
+  {
+   "mod": "FLR",
+   "key": "areas",
+   "path": "areas",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-FLR-001",
+    "API-FLR-002",
+    "API-FLR-003",
+    "API-FLR-004",
+    "API-FLR-005",
+    "API-FLR-006"
+   ]
+  },
+  {
+   "mod": "FLR",
+   "key": "dining_tables",
+   "path": "dining-tables",
+   "crud": "LCRU",
+   "acts": [
+    "seat",
+    "release"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-FLR-007",
+    "API-FLR-008",
+    "API-FLR-009",
+    "API-FLR-010",
+    "API-FLR-011",
+    "API-FLR-012",
+    "API-FLR-013"
+   ]
+  },
+  {
+   "mod": "FLR",
+   "key": "table_sessions",
+   "path": "table-sessions",
+   "crud": "LCRU",
+   "acts": [
+    "move",
+    "merge"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-FLR-014",
+    "API-FLR-015",
+    "API-FLR-016",
+    "API-FLR-017",
+    "API-FLR-018",
+    "API-FLR-019",
+    "API-FLR-020"
+   ]
+  },
+  {
+   "mod": "FLR",
+   "key": "seat_allocations",
+   "path": "seat-allocations",
+   "crud": "LCRU",
+   "acts": [
+    "assign"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-FLR-021",
+    "API-FLR-022",
+    "API-FLR-023",
+    "API-FLR-024",
+    "API-FLR-025",
+    "API-FLR-026"
+   ]
+  },
+  {
+   "mod": "ORD",
+   "key": "orders",
+   "path": "orders",
+   "crud": "LR",
+   "acts": [
+    "submit",
+    "cancel"
+   ],
+   "cacts": [
+    "open"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-ORD-001",
+    "API-ORD-002",
+    "API-ORD-003",
+    "API-ORD-004",
+    "API-ORD-005",
+    "API-ORD-006"
+   ]
+  },
+  {
+   "mod": "ORD",
+   "key": "order_lines",
+   "path": "order-lines",
+   "crud": "LR",
+   "acts": [
+    "amend",
+    "void"
+   ],
+   "cacts": [
+    "add"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-ORD-007",
+    "API-ORD-008",
+    "API-ORD-009",
+    "API-ORD-010",
+    "API-ORD-011",
+    "API-ORD-012"
+   ]
+  },
+  {
+   "mod": "ORD",
+   "key": "line_options",
+   "path": "line-options",
+   "crud": "LCRU",
+   "acts": [
+    "apply"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-ORD-013",
+    "API-ORD-014",
+    "API-ORD-015",
+    "API-ORD-016",
+    "API-ORD-017",
+    "API-ORD-018"
+   ]
+  },
+  {
+   "mod": "ORD",
+   "key": "handoffs",
+   "path": "handoffs",
+   "crud": "LCRU",
+   "acts": [
+    "complete"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-ORD-019",
+    "API-ORD-020",
+    "API-ORD-021",
+    "API-ORD-022",
+    "API-ORD-023",
+    "API-ORD-024"
+   ]
+  },
+  {
+   "mod": "KDS",
+   "key": "stations",
+   "path": "stations",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-KDS-001",
+    "API-KDS-002",
+    "API-KDS-003",
+    "API-KDS-004",
+    "API-KDS-005",
+    "API-KDS-006"
+   ]
+  },
+  {
+   "mod": "KDS",
+   "key": "tickets",
+   "path": "tickets",
+   "crud": "LCRU",
+   "acts": [
+    "acknowledge",
+    "ready"
+   ],
+   "cacts": [
+    "start"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-KDS-007",
+    "API-KDS-008",
+    "API-KDS-009",
+    "API-KDS-010",
+    "API-KDS-011",
+    "API-KDS-012",
+    "API-KDS-013",
+    "API-KDS-014"
+   ]
+  },
+  {
+   "mod": "KDS",
+   "key": "ticket_items",
+   "path": "ticket-items",
+   "crud": "LR",
+   "acts": [
+    "finish",
+    "cancel"
+   ],
+   "cacts": [
+    "start"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-KDS-015",
+    "API-KDS-016",
+    "API-KDS-017",
+    "API-KDS-018",
+    "API-KDS-019",
+    "API-KDS-020"
+   ]
+  },
+  {
+   "mod": "KDS",
+   "key": "remakes",
+   "path": "remakes",
+   "crud": "LCRU",
+   "acts": [
+    "authorize"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-KDS-021",
+    "API-KDS-022",
+    "API-KDS-023",
+    "API-KDS-024",
+    "API-KDS-025",
+    "API-KDS-026"
+   ]
+  },
+  {
+   "mod": "BIL",
+   "key": "checks",
+   "path": "checks",
+   "crud": "LCRU",
+   "acts": [
+    "calculate",
+    "close"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-BIL-001",
+    "API-BIL-002",
+    "API-BIL-003",
+    "API-BIL-004",
+    "API-BIL-005",
+    "API-BIL-006",
+    "API-BIL-007"
+   ]
+  },
+  {
+   "mod": "BIL",
+   "key": "check_lines",
+   "path": "check-lines",
+   "crud": "LCRU",
+   "acts": [
+    "allocate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-BIL-008",
+    "API-BIL-009",
+    "API-BIL-010",
+    "API-BIL-011",
+    "API-BIL-012",
+    "API-BIL-013"
+   ]
+  },
+  {
+   "mod": "BIL",
+   "key": "splits",
+   "path": "splits",
+   "crud": "LCRU",
+   "acts": [
+    "commit",
+    "reverse"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-BIL-014",
+    "API-BIL-015",
+    "API-BIL-016",
+    "API-BIL-017",
+    "API-BIL-018",
+    "API-BIL-019",
+    "API-BIL-020"
+   ]
+  },
+  {
+   "mod": "BIL",
+   "key": "receipts",
+   "path": "receipts",
+   "crud": "LCRU",
+   "acts": [
+    "issue",
+    "reprint"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-BIL-021",
+    "API-BIL-022",
+    "API-BIL-023",
+    "API-BIL-024",
+    "API-BIL-025",
+    "API-BIL-026",
+    "API-BIL-027"
+   ]
+  },
+  {
+   "mod": "PAY",
+   "key": "tenders",
+   "path": "tenders",
+   "crud": "LCRU",
+   "acts": [
+    "authorize",
+    "post"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PAY-001",
+    "API-PAY-002",
+    "API-PAY-003",
+    "API-PAY-004",
+    "API-PAY-005",
+    "API-PAY-006",
+    "API-PAY-007"
+   ]
+  },
+  {
+   "mod": "PAY",
+   "key": "payment_events",
+   "path": "payment-events",
+   "crud": "LR",
+   "acts": [
+    "reconcile"
+   ],
+   "cacts": [
+    "ingest"
+   ],
+   "gets": [],
+   "igets": [],
+   "idem": true,
+   "ids": [
+    "API-PAY-008",
+    "API-PAY-009",
+    "API-PAY-010",
+    "API-PAY-011"
+   ]
+  },
+  {
+   "mod": "PAY",
+   "key": "refunds",
+   "path": "refunds",
+   "crud": "LCRU",
+   "acts": [
+    "approve",
+    "submit",
+    "reconcile"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PAY-012",
+    "API-PAY-013",
+    "API-PAY-014",
+    "API-PAY-015",
+    "API-PAY-016",
+    "API-PAY-017",
+    "API-PAY-018",
+    "API-PAY-019"
+   ]
+  },
+  {
+   "mod": "PAY",
+   "key": "fx_rates",
+   "path": "fx-rates",
+   "crud": "LCRU",
+   "acts": [
+    "publish"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-PAY-020",
+    "API-PAY-021",
+    "API-PAY-022",
+    "API-PAY-023",
+    "API-PAY-024",
+    "API-PAY-025"
+   ]
+  },
+  {
+   "mod": "REC",
+   "key": "recipes",
+   "path": "recipes",
+   "crud": "LCRU",
+   "acts": [
+    "publish",
+    "retire"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-REC-001",
+    "API-REC-002",
+    "API-REC-003",
+    "API-REC-004",
+    "API-REC-005",
+    "API-REC-006",
+    "API-REC-007"
+   ]
+  },
+  {
+   "mod": "REC",
+   "key": "components",
+   "path": "components",
+   "crud": "LCRU",
+   "acts": [
+    "validate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-REC-008",
+    "API-REC-009",
+    "API-REC-010",
+    "API-REC-011",
+    "API-REC-012",
+    "API-REC-013"
+   ]
+  },
+  {
+   "mod": "REC",
+   "key": "prep_batches",
+   "path": "prep-batches",
+   "crud": "LCRU",
+   "acts": [
+    "post",
+    "reverse"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-REC-014",
+    "API-REC-015",
+    "API-REC-016",
+    "API-REC-017",
+    "API-REC-018",
+    "API-REC-019",
+    "API-REC-020"
+   ]
+  },
+  {
+   "mod": "REC",
+   "key": "usage_events",
+   "path": "usage-events",
+   "crud": "LR",
+   "acts": [
+    "post",
+    "reverse"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [],
+   "idem": true,
+   "ids": [
+    "API-REC-021",
+    "API-REC-022",
+    "API-REC-023",
+    "API-REC-024"
+   ]
+  },
+  {
+   "mod": "INV",
+   "key": "ingredients",
+   "path": "ingredients",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-INV-001",
+    "API-INV-002",
+    "API-INV-003",
+    "API-INV-004",
+    "API-INV-005",
+    "API-INV-006"
+   ]
+  },
+  {
+   "mod": "INV",
+   "key": "lots",
+   "path": "lots",
+   "crud": "LCRU",
+   "acts": [
+    "receive",
+    "quarantine"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-INV-007",
+    "API-INV-008",
+    "API-INV-009",
+    "API-INV-010",
+    "API-INV-011",
+    "API-INV-012",
+    "API-INV-013"
+   ]
+  },
+  {
+   "mod": "INV",
+   "key": "movements",
+   "path": "movements",
+   "crud": "LR",
+   "acts": [
+    "reverse"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [],
+   "idem": true,
+   "ids": [
+    "API-INV-014",
+    "API-INV-015",
+    "API-INV-016"
+   ]
+  },
+  {
+   "mod": "INV",
+   "key": "locations",
+   "path": "locations",
+   "crud": "LCRU",
+   "acts": [
+    "activate"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-INV-017",
+    "API-INV-018",
+    "API-INV-019",
+    "API-INV-020",
+    "API-INV-021",
+    "API-INV-022"
+   ]
+  },
+  {
+   "mod": "PUR",
+   "key": "suppliers",
+   "path": "suppliers",
+   "crud": "LCRU",
+   "acts": [
+    "approve",
+    "suspend"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PUR-001",
+    "API-PUR-002",
+    "API-PUR-003",
+    "API-PUR-004",
+    "API-PUR-005",
+    "API-PUR-006",
+    "API-PUR-007"
+   ]
+  },
+  {
+   "mod": "PUR",
+   "key": "purchase_orders",
+   "path": "purchase-orders",
+   "crud": "LCRU",
+   "acts": [
+    "submit",
+    "approve",
+    "close"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PUR-008",
+    "API-PUR-009",
+    "API-PUR-010",
+    "API-PUR-011",
+    "API-PUR-012",
+    "API-PUR-013",
+    "API-PUR-014",
+    "API-PUR-015"
+   ]
+  },
+  {
+   "mod": "PUR",
+   "key": "goods_receipts",
+   "path": "goods-receipts",
+   "crud": "LCRU",
+   "acts": [
+    "post",
+    "reverse"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PUR-016",
+    "API-PUR-017",
+    "API-PUR-018",
+    "API-PUR-019",
+    "API-PUR-020",
+    "API-PUR-021",
+    "API-PUR-022"
+   ]
+  },
+  {
+   "mod": "PUR",
+   "key": "transfers",
+   "path": "transfers",
+   "crud": "LCRU",
+   "acts": [
+    "dispatch",
+    "receive",
+    "dispute"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-PUR-023",
+    "API-PUR-024",
+    "API-PUR-025",
+    "API-PUR-026",
+    "API-PUR-027",
+    "API-PUR-028",
+    "API-PUR-029",
+    "API-PUR-030"
+   ]
+  },
+  {
+   "mod": "CNT",
+   "key": "waste",
+   "path": "waste",
+   "crud": "LR",
+   "acts": [
+    "approve"
+   ],
+   "cacts": [
+    "record"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-CNT-001",
+    "API-CNT-002",
+    "API-CNT-003",
+    "API-CNT-004",
+    "API-CNT-005"
+   ]
+  },
+  {
+   "mod": "CNT",
+   "key": "counts",
+   "path": "counts",
+   "crud": "LCRU",
+   "acts": [
+    "freeze",
+    "close"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-CNT-006",
+    "API-CNT-007",
+    "API-CNT-008",
+    "API-CNT-009",
+    "API-CNT-010",
+    "API-CNT-011",
+    "API-CNT-012"
+   ]
+  },
+  {
+   "mod": "CNT",
+   "key": "count_lines",
+   "path": "count-lines",
+   "crud": "LR",
+   "acts": [
+    "recount"
+   ],
+   "cacts": [
+    "record"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-CNT-013",
+    "API-CNT-014",
+    "API-CNT-015",
+    "API-CNT-016",
+    "API-CNT-017"
+   ]
+  },
+  {
+   "mod": "CNT",
+   "key": "adjustments",
+   "path": "adjustments",
+   "crud": "LCRU",
+   "acts": [
+    "approve",
+    "post"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-CNT-018",
+    "API-CNT-019",
+    "API-CNT-020",
+    "API-CNT-021",
+    "API-CNT-022",
+    "API-CNT-023",
+    "API-CNT-024"
+   ]
+  },
+  {
+   "mod": "CRM",
+   "key": "customers",
+   "path": "customers",
+   "crud": "LR",
+   "acts": [
+    "merge"
+   ],
+   "cacts": [
+    "register"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-CRM-001",
+    "API-CRM-002",
+    "API-CRM-003",
+    "API-CRM-004",
+    "API-CRM-005"
+   ]
+  },
+  {
+   "mod": "CRM",
+   "key": "loyalty_rules",
+   "path": "loyalty-rules",
+   "crud": "LCRU",
+   "acts": [
+    "publish"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-CRM-006",
+    "API-CRM-007",
+    "API-CRM-008",
+    "API-CRM-009",
+    "API-CRM-010",
+    "API-CRM-011"
+   ]
+  },
+  {
+   "mod": "CRM",
+   "key": "point_events",
+   "path": "point-events",
+   "crud": "LR",
+   "acts": [
+    "award",
+    "redeem",
+    "reverse"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [],
+   "idem": true,
+   "ids": [
+    "API-CRM-012",
+    "API-CRM-013",
+    "API-CRM-014",
+    "API-CRM-015",
+    "API-CRM-016"
+   ]
+  },
+  {
+   "mod": "CRM",
+   "key": "consents",
+   "path": "consents",
+   "crud": "LCRU",
+   "acts": [
+    "withdraw"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-CRM-017",
+    "API-CRM-018",
+    "API-CRM-019",
+    "API-CRM-020",
+    "API-CRM-021",
+    "API-CRM-022"
+   ]
+  },
+  {
+   "mod": "DLV",
+   "key": "channel_orders",
+   "path": "channel-orders",
+   "crud": "LCRU",
+   "acts": [
+    "accept",
+    "reject"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-DLV-001",
+    "API-DLV-002",
+    "API-DLV-003",
+    "API-DLV-004",
+    "API-DLV-005",
+    "API-DLV-006",
+    "API-DLV-007"
+   ]
+  },
+  {
+   "mod": "DLV",
+   "key": "pickup_queue",
+   "path": "pickup-queue",
+   "crud": "LCRU",
+   "acts": [
+    "announce",
+    "collect"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-DLV-008",
+    "API-DLV-009",
+    "API-DLV-010",
+    "API-DLV-011",
+    "API-DLV-012",
+    "API-DLV-013",
+    "API-DLV-014"
+   ]
+  },
+  {
+   "mod": "DLV",
+   "key": "dispatches",
+   "path": "dispatches",
+   "crud": "LCRU",
+   "acts": [
+    "release",
+    "complete"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-DLV-015",
+    "API-DLV-016",
+    "API-DLV-017",
+    "API-DLV-018",
+    "API-DLV-019",
+    "API-DLV-020",
+    "API-DLV-021"
+   ]
+  },
+  {
+   "mod": "DLV",
+   "key": "partner_settlements",
+   "path": "partner-settlements",
+   "crud": "LCRU",
+   "acts": [
+    "reconcile"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-DLV-022",
+    "API-DLV-023",
+    "API-DLV-024",
+    "API-DLV-025",
+    "API-DLV-026",
+    "API-DLV-027"
+   ]
+  },
+  {
+   "mod": "FIN",
+   "key": "shifts",
+   "path": "shifts",
+   "crud": "LR",
+   "acts": [
+    "close"
+   ],
+   "cacts": [
+    "start"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-FIN-001",
+    "API-FIN-002",
+    "API-FIN-003",
+    "API-FIN-004",
+    "API-FIN-005"
+   ]
+  },
+  {
+   "mod": "FIN",
+   "key": "cash_entries",
+   "path": "cash-entries",
+   "crud": "LR",
+   "acts": [
+    "reverse"
+   ],
+   "cacts": [
+    "record"
+   ],
+   "gets": [],
+   "igets": [],
+   "idem": true,
+   "ids": [
+    "API-FIN-006",
+    "API-FIN-007",
+    "API-FIN-008",
+    "API-FIN-009"
+   ]
+  },
+  {
+   "mod": "FIN",
+   "key": "closings",
+   "path": "closings",
+   "crud": "LCRU",
+   "acts": [
+    "review"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-FIN-010",
+    "API-FIN-011",
+    "API-FIN-012",
+    "API-FIN-013",
+    "API-FIN-014",
+    "API-FIN-015"
+   ]
+  },
+  {
+   "mod": "FIN",
+   "key": "journals",
+   "path": "journals",
+   "crud": "LR",
+   "acts": [
+    "export"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [],
+   "idem": false,
+   "ids": [
+    "API-FIN-016",
+    "API-FIN-017",
+    "API-FIN-018"
+   ]
+  },
+  {
+   "mod": "RPT",
+   "key": "report_runs",
+   "path": "report-runs",
+   "crud": "LR",
+   "acts": [],
+   "cacts": [
+    "run"
+   ],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": false,
+   "ids": [
+    "API-RPT-001",
+    "API-RPT-002",
+    "API-RPT-003",
+    "API-RPT-004"
+   ]
+  },
+  {
+   "mod": "RPT",
+   "key": "audit_events",
+   "path": "audit-events",
+   "crud": "LR",
+   "acts": [
+    "review"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [],
+   "idem": false,
+   "ids": [
+    "API-RPT-005",
+    "API-RPT-006",
+    "API-RPT-007"
+   ]
+  },
+  {
+   "mod": "RPT",
+   "key": "imports",
+   "path": "imports",
+   "crud": "LCRU",
+   "acts": [
+    "validate",
+    "commit"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-RPT-008",
+    "API-RPT-009",
+    "API-RPT-010",
+    "API-RPT-011",
+    "API-RPT-012",
+    "API-RPT-013",
+    "API-RPT-014"
+   ]
+  },
+  {
+   "mod": "RPT",
+   "key": "device_jobs",
+   "path": "device-jobs",
+   "crud": "LR",
+   "acts": [
+    "dispatch",
+    "retry"
+   ],
+   "cacts": [],
+   "gets": [],
+   "igets": [
+    "history"
+   ],
+   "idem": true,
+   "ids": [
+    "API-RPT-015",
+    "API-RPT-016",
+    "API-RPT-017",
+    "API-RPT-018",
+    "API-RPT-019"
+   ]
+  }
+ ],
+ "orphan_paths": [
+  [
+   "IAM",
+   "auth"
+  ]
+ ],
+ "fr_n": 136,
+ "ts_n": 86,
+ "ui": [
+  [
+   "UI-IAM-01",
+   "Outlet administration > Outlets",
+   "/iam/outlets",
+   "Assign each outlet its own trading-day cutoff and time zone.",
+   "List and record detail. Show code, name, zone, trading cutoff, base currency.",
+   "Filter, Inspect, activate",
+   [
+    "iam.outlets"
+   ],
+   "IAM"
+  ],
+  [
+   "UI-IAM-02",
+   "Outlet administration > Terminals",
+   "/iam/terminals",
+   "Pair a register to one approved outlet.",
+   "List and record detail. Show outlet id, terminal code, printer profile, enabled.",
+   "Filter, Inspect, pair, revoke",
+   [
+    "iam.terminals"
+   ],
+   "IAM"
+  ],
+  [
+   "UI-IAM-03",
+   "Outlet administration > Users",
+   "/iam/users",
+   "Disable active staff sessions after account suspension.",
+   "List and record detail. Show login name, enabled, mfa enabled.",
+   "Filter, Inspect, disable",
+   [
+    "iam.users"
+   ],
+   "IAM"
+  ],
+  [
+   "UI-IAM-04",
+   "Outlet administration > Grants",
+   "/iam/grants",
+   "Restrict staff duties by active outlet and role.",
+   "List and record detail. Show user id, outlet id, role code, valid from, valid until.",
+   "Filter, Inspect, assign, revoke",
+   [
+    "iam.grants"
+   ],
+   "IAM"
+  ],
+  [
+   "UI-MNU-01",
+   "Menu and modifiers > Menu items",
+   "/mnu/menu-items",
+   "Publish bilingual menu names and a preparation destination.",
+   "List and record detail. Show sku, category, label en, label km, station id, active.",
+   "Filter, Inspect, publish, retire",
+   [
+    "mnu.menu_items"
+   ],
+   "MNU"
+  ],
+  [
+   "UI-MNU-02",
+   "Menu and modifiers > Variants",
+   "/mnu/variants",
+   "Resolve the price and recipe for the selected size.",
+   "List and record detail. Show item id, size code, price, currency, barcode, available.",
+   "Filter, Inspect, activate",
+   [
+    "mnu.variants"
+   ],
+   "MNU"
+  ],
+  [
+   "UI-MNU-03",
+   "Menu and modifiers > Modifier groups",
+   "/mnu/modifier-groups",
+   "Enforce minimum and maximum option counts before sending.",
+   "List and record detail. Show item id, group name, min choices, max choices, sort order.",
+   "Filter, Inspect, publish",
+   [
+    "mnu.modifier_groups"
+   ],
+   "MNU"
+  ],
+  [
+   "UI-MNU-04",
+   "Menu and modifiers > Options",
+   "/mnu/options",
+   "Carry the charged option and its ingredient changes into preparation.",
+   "List and record detail. Show group id, option code, price delta, ingredient delta, active.",
+   "Filter, Inspect, activate",
+   [
+    "mnu.options"
+   ],
+   "MNU"
+  ],
+  [
+   "UI-PRC-01",
+   "Prices, deals and charges > Price books",
+   "/prc/price-books",
+   "Resolve a single effective price book by channel, outlet and time.",
+   "List and record detail. Show outlet id, channel, currency, valid from, valid until, priority.",
+   "Filter, Inspect, publish",
+   [
+    "prc.price_books"
+   ],
+   "PRC"
+  ],
+  [
+   "UI-PRC-02",
+   "Prices, deals and charges > Offers",
+   "/prc/offers",
+   "Apply one eligible offer to qualifying quantities under a declared stacking policy.",
+   "List and record detail. Show code, starts at, ends at, eligibility, amount, stacking code.",
+   "Filter, Inspect, activate, pause",
+   [
+    "prc.offers"
+   ],
+   "PRC"
+  ],
+  [
+   "UI-PRC-03",
+   "Prices, deals and charges > Charges",
+   "/prc/charges",
+   "Calculate service charges using the configured discounted base.",
+   "List and record detail. Show outlet id, charge type, basis, rate, tax mode.",
+   "Filter, Inspect, publish",
+   [
+    "prc.charges"
+   ],
+   "PRC"
+  ],
+  [
+   "UI-PRC-04",
+   "Prices, deals and charges > Overrides",
+   "/prc/overrides",
+   "Require independent approval above the cashier's discount ceiling.",
+   "List and record detail. Show line id, requested by, approved by, reason, amount.",
+   "Filter, Inspect, approve, reject",
+   [
+    "prc.overrides"
+   ],
+   "PRC"
+  ],
+  [
+   "UI-FLR-01",
+   "Tables and guest service > Areas",
+   "/flr/areas",
+   "Group tables by outlet and service area.",
+   "List and record detail. Show outlet id, name, display order.",
+   "Filter, Inspect, activate",
+   [
+    "flr.areas"
+   ],
+   "FLR"
+  ],
+  [
+   "UI-FLR-02",
+   "Tables and guest service > Dining tables",
+   "/flr/dining-tables",
+   "Serialize opening a table session across serving devices.",
+   "List and record detail. Show area id, label, seats, map position.",
+   "Filter, Inspect, seat, release",
+   [
+    "flr.dining_tables"
+   ],
+   "FLR"
+  ],
+  [
+   "UI-FLR-03",
+   "Tables and guest service > Table sessions",
+   "/flr/table-sessions",
+   "Transfer an open party without reissuing sent food.",
+   "List and record detail. Show table id, server id, guests, opened at, prior session id.",
+   "Filter, Inspect, move, merge",
+   [
+    "flr.table_sessions"
+   ],
+   "FLR"
+  ],
+  [
+   "UI-FLR-04",
+   "Tables and guest service > Seat allocations",
+   "/flr/seat-allocations",
+   "Assign individual items to guest seats for bill splitting.",
+   "List and record detail. Show session id, line id, seat no, quantity.",
+   "Filter, Inspect, assign",
+   [
+    "flr.seat_allocations"
+   ],
+   "FLR"
+  ],
+  [
+   "UI-ORD-01",
+   "Order entry and fulfillment > Orders",
+   "/ord/orders",
+   "Support dine-in, takeaway and delivery with channel-specific required fields.",
+   "List and record detail. Show terminal id, session id, channel, pickup no, business date, customer id.",
+   "Filter, Inspect, open, submit, cancel",
+   [
+    "ord.orders"
+   ],
+   "ORD"
+  ],
+  [
+   "UI-ORD-02",
+   "Order entry and fulfillment > Order lines",
+   "/ord/order-lines",
+   "Snapshot price, route and requested preparation for each order line.",
+   "List and record detail. Show order id, variant id, quantity, unit price, recipe id, note.",
+   "Filter, Inspect, add, amend, void",
+   [
+    "ord.order_lines"
+   ],
+   "ORD"
+  ],
+  [
+   "UI-ORD-03",
+   "Order entry and fulfillment > Line options",
+   "/ord/line-options",
+   "Persist each option separately from free-text instructions.",
+   "List and record detail. Show line id, option id, quantity, price delta, preparation text.",
+   "Filter, Inspect, apply",
+   [
+    "ord.line_options"
+   ],
+   "ORD"
+  ],
+  [
+   "UI-ORD-04",
+   "Order entry and fulfillment > Handoffs",
+   "/ord/handoffs",
+   "Show completed and outstanding station items before handoff.",
+   "List and record detail. Show order id, actor id, handoff type, confirmed at, recipient ref, item refs.",
+   "Filter, Inspect, complete",
+   [
+    "ord.handoffs"
+   ],
+   "ORD"
+  ],
+  [
+   "UI-ORD-05",
+   "Order entry and fulfillment > Quick sale",
+   "/ord/workspace",
+   "Quick sale across linked records.",
+   "Outlet, employee, source document, amount or quantity, current state and authorized actions.",
+   "Review source, confirm action and reconcile result",
+   [
+    "ord.orders",
+    "ord.order_lines",
+    "mnu.options",
+    "bil.checks"
+   ],
+   "ORD"
+  ],
+  [
+   "UI-KDS-01",
+   "Kitchen and barista display > Stations",
+   "/kds/stations",
+   "Route drinks and hot food to distinct assigned preparation stations.",
+   "List and record detail. Show outlet id, name, device profile, fallback printer.",
+   "Filter, Inspect, activate",
+   [
+    "kds.stations"
+   ],
+   "KDS"
+  ],
+  [
+   "UI-KDS-02",
+   "Kitchen and barista display > Tickets",
+   "/kds/tickets",
+   "Deduplicate ticket dispatch by order, station and send revision.",
+   "List and record detail. Show station id, order id, send key, sent at, acknowledged at, started at.",
+   "Filter, Inspect, acknowledge, start, ready",
+   [
+    "kds.tickets"
+   ],
+   "KDS"
+  ],
+  [
+   "UI-KDS-03",
+   "Kitchen and barista display > Ticket items",
+   "/kds/ticket-items",
+   "Commit one preparation start and one ingredient issue per item revision.",
+   "List and record detail. Show ticket id, line id, line revision, quantity, state code, attempt key.",
+   "Filter, Inspect, start, finish, cancel",
+   [
+    "kds.ticket_items"
+   ],
+   "KDS"
+  ],
+  [
+   "UI-KDS-04",
+   "Kitchen and barista display > Remakes",
+   "/kds/remakes",
+   "Link a replacement to its original preparation item and reason.",
+   "List and record detail. Show ticket item id, reason, approved by, replacement id, requested by.",
+   "Filter, Inspect, authorize",
+   [
+    "kds.remakes"
+   ],
+   "KDS"
+  ],
+  [
+   "UI-KDS-05",
+   "Kitchen and barista display > Expediter view",
+   "/kds/workspace",
+   "Expediter view across linked records.",
+   "Outlet, employee, source document, amount or quantity, current state and authorized actions.",
+   "Review source, confirm action and reconcile result",
+   [
+    "kds.tickets",
+    "kds.ticket_items",
+    "ord.handoffs"
+   ],
+   "KDS"
+  ],
+  [
+   "UI-BIL-01",
+   "Checks, splitting and receipts > Checks",
+   "/bil/checks",
+   "Recalculate amounts from server-side line and pricing snapshots.",
+   "List and record detail. Show order id, currency, subtotal, discount, service, tax.",
+   "Filter, Inspect, calculate, close",
+   [
+    "bil.checks"
+   ],
+   "BIL"
+  ],
+  [
+   "UI-BIL-02",
+   "Checks, splitting and receipts > Check lines",
+   "/bil/check-lines",
+   "Allocate each ordered quantity once across active checks.",
+   "List and record detail. Show check id, line id, quantity, net, allocated discount.",
+   "Filter, Inspect, allocate",
+   [
+    "bil.check_lines"
+   ],
+   "BIL"
+  ],
+  [
+   "UI-BIL-03",
+   "Checks, splitting and receipts > Splits",
+   "/bil/splits",
+   "Split an open check by guest, selected item or amount.",
+   "List and record detail. Show source id, target id, split method, amount.",
+   "Filter, Inspect, commit, reverse",
+   [
+    "bil.splits"
+   ],
+   "BIL"
+  ],
+  [
+   "UI-BIL-04",
+   "Checks, splitting and receipts > Receipts",
+   "/bil/receipts",
+   "Generate one numbered final receipt for each settled check.",
+   "List and record detail. Show check id, receipt no, snapshot, locale, issued at, template version.",
+   "Filter, Inspect, issue, reprint",
+   [
+    "bil.receipts"
+   ],
+   "BIL"
+  ],
+  [
+   "UI-BIL-05",
+   "Checks, splitting and receipts > Split and settle",
+   "/bil/workspace",
+   "Split and settle across linked records.",
+   "Outlet, employee, source document, amount or quantity, current state and authorized actions.",
+   "Review source, confirm action and reconcile result",
+   [
+    "bil.splits",
+    "bil.check_lines",
+    "pay.tenders",
+    "bil.receipts"
+   ],
+   "BIL"
+  ],
+  [
+   "UI-PAY-01",
+   "Payments and refunds > Tenders",
+   "/pay/tenders",
+   "Settle a check using a combination of verified tenders.",
+   "List and record detail. Show check id, shift id, method, currency, received, applied.",
+   "Filter, Inspect, authorize, post",
+   [
+    "pay.tenders"
+   ],
+   "PAY"
+  ],
+  [
+   "UI-PAY-02",
+   "Payments and refunds > Payment events",
+   "/pay/payment-events",
+   "Authenticate provider events and match merchant, amount and currency.",
+   "List and record detail. Show tender id, provider ref, event key, amount, currency, outcome.",
+   "Filter, Inspect, ingest, reconcile",
+   [
+    "pay.payment_events"
+   ],
+   "PAY"
+  ],
+  [
+   "UI-PAY-03",
+   "Payments and refunds > Refunds",
+   "/pay/refunds",
+   "Cap approved refunds by the remaining captured amount.",
+   "List and record detail. Show tender id, requested by, approved by, amount, reason, operation key.",
+   "Filter, Inspect, approve, submit, reconcile",
+   [
+    "pay.refunds"
+   ],
+   "PAY"
+  ],
+  [
+   "UI-PAY-04",
+   "Payments and refunds > Fx rates",
+   "/pay/fx-rates",
+   "Snapshot the authorized conversion rate with each foreign tender.",
+   "List and record detail. Show from currency, to currency, rate, effective at.",
+   "Filter, Inspect, publish",
+   [
+    "pay.fx_rates"
+   ],
+   "PAY"
+  ],
+  [
+   "UI-REC-01",
+   "Recipes and batch preparation > Recipes",
+   "/rec/recipes",
+   "Version recipes before changing their ingredient requirements.",
+   "List and record detail. Show variant id, revision, servings, valid from, yield unit.",
+   "Filter, Inspect, publish, retire",
+   [
+    "rec.recipes"
+   ],
+   "REC"
+  ],
+  [
+   "UI-REC-02",
+   "Recipes and batch preparation > Components",
+   "/rec/components",
+   "Convert each recipe component to the ingredient's base unit.",
+   "List and record detail. Show recipe id, ingredient id, quantity, unit code, loss factor.",
+   "Filter, Inspect, validate",
+   [
+    "rec.components"
+   ],
+   "REC"
+  ],
+  [
+   "UI-REC-03",
+   "Recipes and batch preparation > Prep batches",
+   "/rec/prep-batches",
+   "Consume source lots and create the actual prepared yield together.",
+   "List and record detail. Show recipe id, output lot id, planned yield, actual yield, total cost.",
+   "Filter, Inspect, post, reverse",
+   [
+    "rec.prep_batches"
+   ],
+   "REC"
+  ],
+  [
+   "UI-REC-04",
+   "Recipes and batch preparation > Usage events",
+   "/rec/usage-events",
+   "Apply the frozen recipe and selected substitutions at preparation start.",
+   "List and record detail. Show ticket item id, batch id, ingredient id, lot id, quantity, event key.",
+   "Filter, Inspect, post, reverse",
+   [
+    "rec.usage_events"
+   ],
+   "REC"
+  ],
+  [
+   "UI-INV-01",
+   "Ingredients and outlet stock > Ingredients",
+   "/inv/ingredients",
+   "Track each ingredient in its designated base unit and purchase pack size.",
+   "List and record detail. Show sku, name, base unit, reorder level, average cost, purchase pack.",
+   "Filter, Inspect, activate",
+   [
+    "inv.ingredients"
+   ],
+   "INV"
+  ],
+  [
+   "UI-INV-02",
+   "Ingredients and outlet stock > Lots",
+   "/inv/lots",
+   "Allocate eligible lots in earliest-expiry order with a stable tie-breaker.",
+   "List and record detail. Show ingredient id, location id, lot code, expiry, received at, state code.",
+   "Filter, Inspect, receive, quarantine",
+   [
+    "inv.lots"
+   ],
+   "INV"
+  ],
+  [
+   "UI-INV-03",
+   "Ingredients and outlet stock > Movements",
+   "/inv/movements",
+   "Append signed movements for receipts, usage, transfer, waste and approved adjustments.",
+   "List and record detail. Show lot id, signed qty, source ref, event type, occurred at, reversal id.",
+   "Filter, Inspect, reverse",
+   [
+    "inv.movements"
+   ],
+   "INV"
+  ],
+  [
+   "UI-INV-04",
+   "Ingredients and outlet stock > Locations",
+   "/inv/locations",
+   "Separate store, prep, quarantine and transit balances.",
+   "List and record detail. Show outlet id, location code, location type.",
+   "Filter, Inspect, activate",
+   [
+    "inv.locations"
+   ],
+   "INV"
+  ],
+  [
+   "UI-INV-05",
+   "Ingredients and outlet stock > Replenishment",
+   "/inv/workspace",
+   "Replenishment across linked records.",
+   "Outlet, employee, source document, amount or quantity, current state and authorized actions.",
+   "Review source, confirm action and reconcile result",
+   [
+    "inv.ingredients",
+    "inv.lots",
+    "pur.purchase_orders"
+   ],
+   "INV"
+  ],
+  [
+   "UI-PUR-01",
+   "Purchasing and branch transfers > Suppliers",
+   "/pur/suppliers",
+   "Require an approved supplier for new purchase commitments.",
+   "List and record detail. Show supplier code, name, currency, approved.",
+   "Filter, Inspect, approve, suspend",
+   [
+    "pur.suppliers"
+   ],
+   "PUR"
+  ],
+  [
+   "UI-PUR-02",
+   "Purchasing and branch transfers > Purchase orders",
+   "/pur/purchase-orders",
+   "Authorize order quantities and prices before receiving.",
+   "List and record detail. Show supplier id, outlet id, expected at, ordered lines, currency.",
+   "Filter, Inspect, submit, approve, close",
+   [
+    "pur.purchase_orders"
+   ],
+   "PUR"
+  ],
+  [
+   "UI-PUR-03",
+   "Purchasing and branch transfers > Goods receipts",
+   "/pur/goods-receipts",
+   "Post received ingredients and cost by accepted quantity and pack conversion.",
+   "List and record detail. Show purchase id, supplier ref, accepted lines, total.",
+   "Filter, Inspect, post, reverse",
+   [
+    "pur.goods_receipts"
+   ],
+   "PUR"
+  ],
+  [
+   "UI-PUR-04",
+   "Purchasing and branch transfers > Transfers",
+   "/pur/transfers",
+   "Track stock between dispatch and destination acceptance.",
+   "List and record detail. Show from id, to id, dispatched by, received by, lines, received lines.",
+   "Filter, Inspect, dispatch, receive, dispute",
+   [
+    "pur.transfers"
+   ],
+   "PUR"
+  ],
+  [
+   "UI-CNT-01",
+   "Waste and stock counts > Waste",
+   "/cnt/waste",
+   "Distinguish unissued stock waste from ingredients already consumed in preparation.",
+   "List and record detail. Show lot id, ticket item id, quantity, reason code, already issued.",
+   "Filter, Inspect, record, approve",
+   [
+    "cnt.waste"
+   ],
+   "CNT"
+  ],
+  [
+   "UI-CNT-02",
+   "Waste and stock counts > Counts",
+   "/cnt/counts",
+   "Preserve a count snapshot and isolate movements after its cutoff.",
+   "List and record detail. Show location id, cutoff at, counted by, scope code.",
+   "Filter, Inspect, freeze, close",
+   [
+    "cnt.counts"
+   ],
+   "CNT"
+  ],
+  [
+   "UI-CNT-03",
+   "Waste and stock counts > Count lines",
+   "/cnt/count-lines",
+   "Calculate variance as observed less expected in the base unit.",
+   "List and record detail. Show count id, ingredient id, counted qty, expected qty, pass no, observer id.",
+   "Filter, Inspect, record, recount",
+   [
+    "cnt.count_lines"
+   ],
+   "CNT"
+  ],
+  [
+   "UI-CNT-04",
+   "Waste and stock counts > Adjustments",
+   "/cnt/adjustments",
+   "Require independent authorization for a stock correction.",
+   "List and record detail. Show line id, requested by, approved by, delta, reason code, movement ref.",
+   "Filter, Inspect, approve, post",
+   [
+    "cnt.adjustments"
+   ],
+   "CNT"
+  ],
+  [
+   "UI-CRM-01",
+   "Customers and loyalty > Customers",
+   "/crm/customers",
+   "Allow anonymous sales without forcing loyalty enrollment.",
+   "List and record detail. Show customer no, name, phone, locale, merged to.",
+   "Filter, Inspect, register, merge",
+   [
+    "crm.customers"
+   ],
+   "CRM"
+  ],
+  [
+   "UI-CRM-02",
+   "Customers and loyalty > Loyalty rules",
+   "/crm/loyalty-rules",
+   "Define eligible net spend and award rounding by program version.",
+   "List and record detail. Show points per unit, minimum spend, version, effective at.",
+   "Filter, Inspect, publish",
+   [
+    "crm.loyalty_rules"
+   ],
+   "CRM"
+  ],
+  [
+   "UI-CRM-03",
+   "Customers and loyalty > Point events",
+   "/crm/point-events",
+   "Record award and redemption events once per business reference.",
+   "List and record detail. Show customer id, check id, points, event type, event key, rule id.",
+   "Filter, Inspect, award, redeem, reverse",
+   [
+    "crm.point_events"
+   ],
+   "CRM"
+  ],
+  [
+   "UI-CRM-04",
+   "Customers and loyalty > Consents",
+   "/crm/consents",
+   "Separate pickup notices from promotional opt-ins.",
+   "List and record detail. Show customer id, purpose, channel, allowed, changed at, recorded by.",
+   "Filter, Inspect, withdraw",
+   [
+    "crm.consents"
+   ],
+   "CRM"
+  ],
+  [
+   "UI-DLV-01",
+   "Pickup and delivery > Channel orders",
+   "/dlv/channel-orders",
+   "Deduplicate external orders using outlet, channel and partner reference.",
+   "List and record detail. Show order id, partner code, external ref, promised at.",
+   "Filter, Inspect, accept, reject",
+   [
+    "dlv.channel_orders"
+   ],
+   "DLV"
+  ],
+  [
+   "UI-DLV-02",
+   "Pickup and delivery > Pickup queue",
+   "/dlv/pickup-queue",
+   "Show a pickup reference without exposing guest details.",
+   "List and record detail. Show order id, public code, ready at, collected at.",
+   "Filter, Inspect, announce, collect",
+   [
+    "dlv.pickup_queue"
+   ],
+   "DLV"
+  ],
+  [
+   "UI-DLV-03",
+   "Pickup and delivery > Dispatches",
+   "/dlv/dispatches",
+   "Record courier handoff separately from delivery completion.",
+   "List and record detail. Show order id, courier ref, delivery address, promised at, proof ref.",
+   "Filter, Inspect, release, complete",
+   [
+    "dlv.dispatches"
+   ],
+   "DLV"
+  ],
+  [
+   "UI-DLV-04",
+   "Pickup and delivery > Partner settlements",
+   "/dlv/partner-settlements",
+   "Record platform fees separately from gross food sales.",
+   "List and record detail. Show channel order id, gross, fee, net, currency, received.",
+   "Filter, Inspect, reconcile",
+   [
+    "dlv.partner_settlements"
+   ],
+   "DLV"
+  ],
+  [
+   "UI-FIN-01",
+   "Shift close and accounting > Shifts",
+   "/fin/shifts",
+   "Restrict a register and currency to one open drawer session.",
+   "List and record detail. Show terminal id, cashier id, opened at, currency, float amount, business date.",
+   "Filter, Inspect, start, close",
+   [
+    "fin.shifts"
+   ],
+   "FIN"
+  ],
+  [
+   "UI-FIN-02",
+   "Shift close and accounting > Cash entries",
+   "/fin/cash-entries",
+   "Post signed movements for cash sales, refunds, payouts and drops.",
+   "List and record detail. Show shift id, tender id, signed amount, reason code, event ref.",
+   "Filter, Inspect, record, reverse",
+   [
+    "fin.cash_entries"
+   ],
+   "FIN"
+  ],
+  [
+   "UI-FIN-03",
+   "Shift close and accounting > Closings",
+   "/fin/closings",
+   "Calculate drawer difference using cash movements and opening float.",
+   "List and record detail. Show shift id, expected, counted, difference, reviewed by.",
+   "Filter, Inspect, review",
+   [
+    "fin.closings"
+   ],
+   "FIN"
+  ],
+  [
+   "UI-FIN-04",
+   "Shift close and accounting > Journals",
+   "/fin/journals",
+   "Balance each accounting export event within one currency.",
+   "List and record detail. Show event ref, account code, debit, credit, currency, posting date.",
+   "Filter, Inspect, export",
+   [
+    "fin.journals"
+   ],
+   "FIN"
+  ],
+  [
+   "UI-FIN-05",
+   "Shift close and accounting > Close register",
+   "/fin/workspace",
+   "Close register across linked records.",
+   "Outlet, employee, source document, amount or quantity, current state and authorized actions.",
+   "Review source, confirm action and reconcile result",
+   [
+    "fin.shifts",
+    "fin.cash_entries",
+    "fin.closings"
+   ],
+   "FIN"
+  ],
+  [
+   "UI-RPT-01",
+   "Reporting and audit > Report runs",
+   "/rpt/report-runs",
+   "Apply the assigned outlet and cost-visibility policy to reports.",
+   "List and record detail. Show requested by, report code, filters, cutoff at.",
+   "Filter, Inspect, run",
+   [
+    "rpt.report_runs"
+   ],
+   "RPT"
+  ],
+  [
+   "UI-RPT-02",
+   "Reporting and audit > Audit events",
+   "/rpt/audit-events",
+   "Log changes to prices, recipes, comps, voids, refunds and approvals.",
+   "List and record detail. Show actor ref, action code, source ref, occurred at, before after.",
+   "Filter, Inspect, review",
+   [
+    "rpt.audit_events"
+   ],
+   "RPT"
+  ],
+  [
+   "UI-RPT-03",
+   "Reporting and audit > Imports",
+   "/rpt/imports",
+   "Stage menu, recipe and opening inventory data before live activation.",
+   "List and record detail. Show source digest, batch type, row count, errors.",
+   "Filter, Inspect, validate, commit",
+   [
+    "rpt.imports"
+   ],
+   "RPT"
+  ],
+  [
+   "UI-RPT-04",
+   "Reporting and audit > Device jobs",
+   "/rpt/device-jobs",
+   "Queue station and receipt output durably alongside the source transaction.",
+   "List and record detail. Show terminal id, station id, source ref, job type, operation key, outcome.",
+   "Filter, Inspect, dispatch, retry",
+   [
+    "rpt.device_jobs"
+   ],
+   "RPT"
+  ],
+  [
+   "UI-AUT-01",
+   "Login",
+   "/login",
+   "Authenticate staff and select an authorized branch.",
+   "Login, verification challenge, branch and register.",
+   "Sign in, verify, sign out",
+   [
+    "iam.auth"
+   ],
+   "IAM"
+  ]
+ ],
+ "wf": [
+  {
+   "code": "WF-01",
+   "name": "Counter order to shift close",
+   "actors": "Cashier, barista, cook, expediter, finance",
+   "pre": "PP01 has an open USD till, published menu and available stock",
+   "trigger": "A guest orders two large iced lattes and a sandwich",
+   "main": [
+    "Enter one extra shot and a no-ice note on the first drink",
+    "Apply the two-drink promotion",
+    "Collect USD 4 cash and verify USD 6 QR",
+    "Release separate bar and kitchen tickets",
+    "Post each recipe on actual preparation start",
+    "Check both stations and announce A017",
+    "Record collection and reconcile the shift"
+   ],
+   "alt": [
+    "For dine-in, accept post-service payment under the approved channel policy"
+   ],
+   "exc": [
+    "A late QR response enters reconciliation before staff request another payment"
+   ],
+   "statuses": "orders: open → submitted → fulfilled → closed; open → cancelled; submitted → cancelled; checks: open → partially_paid → settled; open → settled; open → split → closed; tenders: pending → verified → applied; pending → failed; pending → uncertain; uncertain → verified; tickets: queued → acknowledged → preparing → ready → handed_over; queued → cancelled",
+   "gates": "A late QR response enters reconciliation before staff request another payment",
+   "db": "orders, checks, tenders, tickets, usage_events, handoffs, closings",
+   "acct": "One USD 10 check, USD 4 drawer impact, two station tickets and 45 g coffee usage",
+   "fr": "ord.orders.open,ord.handoffs.complete,ord.order_lines.amend,kds.tickets.acknowledge,rpt.device_jobs.retry,bil.checks.calculate,prc.overrides.approve,pay.tenders.authorize,rec.usage_events.post,fin.closings.review",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "One USD 10 check, USD 4 drawer impact, two station tickets and 45 g coffee usage. A late QR response enters reconciliation before staff request another payment."
+  },
+  {
+   "code": "WF-02",
+   "name": "Publish a menu revision",
+   "actors": "Menu manager, chef",
+   "pre": "Active ingredients, recipe versions and station routing exist",
+   "trigger": "The outlet launches a large latte",
+   "main": [
+    "Define size and price",
+    "Select milk choices and extra shot",
+    "Link station and component deltas",
+    "Test channel availability",
+    "Publish a dated revision"
+   ],
+   "alt": [
+    "Schedule a future promotion separately"
+   ],
+   "exc": [
+    "An orphan recipe or unavailable station blocks activation unless an approved fallback exists"
+   ],
+   "statuses": "Append a dated event and reconcile the source balance.",
+   "gates": "An orphan recipe or unavailable station blocks activation unless an approved fallback exists",
+   "db": "menu_items, variants, modifier_groups, options, recipes",
+   "acct": "Historical receipts and sent orders retain their agreed versions",
+   "fr": "mnu.menu_items.publish,mnu.variants.activate,mnu.modifier_groups.publish,mnu.options.activate,ord.orders.submit,rec.recipes.publish",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "Historical receipts and sent orders retain their agreed versions. An orphan recipe or unavailable station blocks activation unless an approved fallback exists."
+  },
+  {
+   "code": "WF-03",
+   "name": "Dine-in rounds and table transfer",
+   "actors": "Server, cashier",
+   "pre": "T04 is available and a server is assigned",
+   "trigger": "A party opens a table and orders in two rounds",
+   "main": [
+    "Open T04 for three guests",
+    "Send the first round",
+    "Move the party to free T08",
+    "Add one dessert",
+    "Submit only the dessert",
+    "Settle outstanding checks and release T08"
+   ],
+   "alt": [
+    "Merge two compatible unpaid sessions after review"
+   ],
+   "exc": [
+    "An occupied target or stale table version leaves the original session intact"
+   ],
+   "statuses": "table_sessions: open → settled → closed; open → merged; orders: open → submitted → fulfilled → closed; open → cancelled; submitted → cancelled; checks: open → partially_paid → settled; open → settled; open → split → closed",
+   "gates": "An occupied target or stale table version leaves the original session intact",
+   "db": "dining_tables, table_sessions, orders, order_lines, checks",
+   "acct": "No duplicate station ticket or additional charge arises from a move",
+   "fr": "flr.dining_tables.seat,flr.table_sessions.move,ord.orders.open,ord.order_lines.add,bil.checks.calculate,prc.overrides.approve",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "No duplicate station ticket or additional charge arises from a move. An occupied target or stale table version leaves the original session intact."
+  },
+  {
+   "code": "WF-04",
+   "name": "Adjust a sent item",
+   "actors": "Server, station operator, supervisor",
+   "pre": "The bar has acknowledged a drink line",
+   "trigger": "Guest changes the milk selection",
+   "main": [
+    "Read latest ticket state",
+    "Identify affected revision",
+    "Send linked amendment",
+    "Await bar acknowledgment",
+    "Reprice any approved difference",
+    "Update readiness"
+   ],
+   "alt": [
+    "Before preparation, replace the pending instruction without issuing ingredients"
+   ],
+   "exc": [
+    "After preparation starts, require a disposition and any authorized replacement"
+   ],
+   "statuses": "Append a dated event and reconcile the source balance.",
+   "gates": "After preparation starts, require a disposition and any authorized replacement",
+   "db": "order_lines, line_options, ticket_items, remakes",
+   "acct": "No original consumption is silently reversed; a new preparation has its own issue key",
+   "fr": "ord.order_lines.add,ord.line_options.apply,kds.ticket_items.start,kds.remakes.authorize",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "No original consumption is silently reversed; a new preparation has its own issue key. After preparation starts, require a disposition and any authorized replacement."
+  },
+  {
+   "code": "WF-05",
+   "name": "Coordinate drink and food pickup",
+   "actors": "Barista, cook, expediter",
+   "pre": "Two active station tickets share one order",
+   "trigger": "The bar finishes first",
+   "main": [
+    "Mark both drinks ready",
+    "Show one station outstanding",
+    "Wait for sandwich completion",
+    "Verify all active quantities",
+    "Announce A017",
+    "Confirm collection"
+   ],
+   "alt": [
+    "Permit an explicitly recorded partial handoff if authorized"
+   ],
+   "exc": [
+    "Cancel a pending announcement if a missing item is reopened"
+   ],
+   "statuses": "tickets: queued → acknowledged → preparing → ready → handed_over; queued → cancelled",
+   "gates": "Cancel a pending announcement if a missing item is reopened",
+   "db": "tickets, ticket_items, pickup_queue, handoffs",
+   "acct": "One order can have several production tickets but one final handoff",
+   "fr": "ord.handoffs.complete,ord.order_lines.amend,kds.tickets.acknowledge,kds.ticket_items.start,rpt.device_jobs.retry,dlv.pickup_queue.announce",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "One order can have several production tickets but one final handoff. Cancel a pending announcement if a missing item is reopened."
+  },
+  {
+   "code": "WF-06",
+   "name": "Split a dine-in check",
+   "actors": "Server, cashier",
+   "pre": "Three guests share a USD 10 balance",
+   "trigger": "The party requests equal portions",
+   "main": [
+    "Lock source allocations",
+    "Allocate USD 3.33, 3.33 and 3.34",
+    "Settle each child separately",
+    "Reconcile child totals",
+    "Close the source and table"
+   ],
+   "alt": [
+    "Split by item or seat when requested"
+   ],
+   "exc": [
+    "A paid child cannot be mutated and duplicate allocations are rejected"
+   ],
+   "statuses": "tenders: pending → verified → applied; pending → failed; pending → uncertain; uncertain → verified",
+   "gates": "A paid child cannot be mutated and duplicate allocations are rejected",
+   "db": "seat_allocations, check_lines, splits, tenders, receipts",
+   "acct": "Three child receipts total USD 10 without duplicate sales or points",
+   "fr": "flr.seat_allocations.assign,bil.check_lines.allocate,bil.splits.commit,bil.receipts.issue,bil.checks.close,pay.tenders.authorize",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "Three child receipts total USD 10 without duplicate sales or points. A paid child cannot be mutated and duplicate allocations are rejected."
+  },
+  {
+   "code": "WF-07",
+   "name": "Recover a delayed QR payment",
+   "actors": "Cashier, finance officer",
+   "pre": "A USD 6 payment has an unresolved provider reference",
+   "trigger": "The checkout browser times out",
+   "main": [
+    "Keep the intent pending",
+    "Query the original reference",
+    "Verify merchant, currency and amount",
+    "Deduplicate the provider event",
+    "Apply to an open authorized check or flag the capture",
+    "Retrieve the receipt"
+   ],
+   "alt": [
+    "Allow another tender only after the old attempt has a known disposition"
+   ],
+   "exc": [
+    "A callback received after closure goes into an unapplied-funds case"
+   ],
+   "statuses": "tenders: pending → verified → applied; pending → failed; pending → uncertain; uncertain → verified; checks: open → partially_paid → settled; open → settled; open → split → closed",
+   "gates": "A callback received after closure goes into an unapplied-funds case",
+   "db": "payment_events, tenders, checks, receipts",
+   "acct": "At most USD 6 is applied once to the source balance",
+   "fr": "bil.checks.calculate,bil.receipts.issue,prc.overrides.approve,pay.tenders.authorize,pay.payment_events.ingest",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "At most USD 6 is applied once to the source balance. A callback received after closure goes into an unapplied-funds case."
+  },
+  {
+   "code": "WF-08",
+   "name": "Void or remake a drink",
+   "actors": "Supervisor, barista",
+   "pre": "The order has an active station item",
+   "trigger": "The barista reports a preparation error",
+   "main": [
+    "Inspect whether work started",
+    "Record reason and supervisor decision",
+    "Link waste to the original preparation",
+    "Fire the replacement once",
+    "Reconcile guest balance and production cost"
+   ],
+   "alt": [
+    "An untouched cancelled line has zero ingredient issue"
+   ],
+   "exc": [
+    "A discarded prepared drink cannot generate a second consumption for the same beans"
+   ],
+   "statuses": "Append a dated event and reconcile the source balance.",
+   "gates": "A discarded prepared drink cannot generate a second consumption for the same beans",
+   "db": "ticket_items, remakes, waste, usage_events",
+   "acct": "Two prepared regular lattes use 36 g, while a free remake leaves one guest charge",
+   "fr": "kds.ticket_items.start,kds.remakes.authorize,rec.usage_events.post,cnt.waste.record",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "Two prepared regular lattes use 36 g, while a free remake leaves one guest charge. A discarded prepared drink cannot generate a second consumption for the same beans."
+  },
+  {
+   "code": "WF-09",
+   "name": "Receive and transfer ingredients",
+   "actors": "Buyer, receiver, stock controller",
+   "pre": "An approved purchase specifies two 1 kg coffee bags",
+   "trigger": "The delivery note arrives",
+   "main": [
+    "Match purchase and delivery reference",
+    "Record accepted units and lot dates",
+    "Normalize to grams",
+    "Post receipt and cost",
+    "Dispatch 1000 g to another outlet",
+    "Accept destination quantity"
+   ],
+   "alt": [
+    "Receive a partial quantity and retain the order balance"
+   ],
+   "exc": [
+    "A 950 g receipt against 1000 g sent leaves 50 g under investigation"
+   ],
+   "statuses": "purchase_orders: draft → submitted → approved → received → closed; goods_receipts: draft → posted → reversed; transfers: draft → dispatched → received; dispatched → disputed; disputed → received",
+   "gates": "A 950 g receipt against 1000 g sent leaves 50 g under investigation",
+   "db": "purchase_orders, goods_receipts, lots, transfers",
+   "acct": "USD 24 received for 2000 g, with network quantity preserved during transit",
+   "fr": "inv.lots.receive,pur.purchase_orders.submit,pur.goods_receipts.post,pur.transfers.dispatch",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "USD 24 received for 2000 g, with network quantity preserved during transit. A 950 g receipt against 1000 g sent leaves 50 g under investigation."
+  },
+  {
+   "code": "WF-10",
+   "name": "Prepare a batch of syrup",
+   "actors": "Chef, stock controller",
+   "pre": "An approved batch recipe and eligible source lots exist",
+   "trigger": "The team records actual batch yield",
+   "main": [
+    "Lock input lots",
+    "Record actual input costs",
+    "Measure usable output",
+    "Create the prepared lot",
+    "Issue inputs and receive output together",
+    "Use the output lot in drink recipes"
+   ],
+   "alt": [
+    "Record a variance from planned yield with reason"
+   ],
+   "exc": [
+    "Zero output cannot create a sellable batch or a division by zero"
+   ],
+   "statuses": "prep_batches: draft → posted → reversed",
+   "gates": "Zero output cannot create a sellable batch or a division by zero",
+   "db": "recipes, components, prep_batches, movements",
+   "acct": "USD 4.50 divided by 900 ml yields USD 0.005 per ml",
+   "fr": "rec.recipes.publish,rec.components.validate,rec.prep_batches.post,inv.movements.reverse",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "USD 4.50 divided by 900 ml yields USD 0.005 per ml. Zero output cannot create a sellable batch or a division by zero."
+  },
+  {
+   "code": "WF-11",
+   "name": "Count and reconcile the bar",
+   "actors": "Stock controller, supervisor",
+   "pre": "The bar has 1955 g of coffee according to stock history",
+   "trigger": "An end-of-day blind count starts",
+   "main": [
+    "Freeze the location",
+    "Enter 1945 g",
+    "Compare with the cutoff balance",
+    "Request independent recount",
+    "Approve a minus 10 g correction",
+    "Post and release the location"
+   ],
+   "alt": [
+    "Reconcile intervening movements explicitly for an open-area count"
+   ],
+   "exc": [
+    "An observer cannot approve their own shortage"
+   ],
+   "statuses": "counts: planned → frozen → counted → reviewed → closed; adjustments: requested → approved → posted",
+   "gates": "An observer cannot approve their own shortage",
+   "db": "counts, count_lines, adjustments, movements",
+   "acct": "1945 g on hand after one approved correction",
+   "fr": "inv.movements.reverse,cnt.counts.freeze,cnt.count_lines.record,cnt.adjustments.approve",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "1945 g on hand after one approved correction. An observer cannot approve their own shortage."
+  },
+  {
+   "code": "WF-12",
+   "name": "Refund a loyalty purchase",
+   "actors": "Cashier, supervisor, finance",
+   "pre": "A member earned ten points on USD 10 eligible spend",
+   "trigger": "An approved USD 4 partial refund is requested",
+   "main": [
+    "Select the original paid items",
+    "Verify refundable balance",
+    "Obtain approval",
+    "Submit the original tender reference",
+    "Confirm provider result",
+    "Post the credit and reverse eligible points"
+   ],
+   "alt": [
+    "Keep unresolved refunds in the provider inquiry queue"
+   ],
+   "exc": [
+    "A financial refund alone cannot return prepared ingredients to stock"
+   ],
+   "statuses": "refunds: requested → approved → submitted → confirmed; submitted → uncertain; uncertain → confirmed; tenders: pending → verified → applied; pending → failed; pending → uncertain; uncertain → verified",
+   "gates": "A financial refund alone cannot return prepared ingredients to stock",
+   "db": "refunds, point_events, tenders, receipts",
+   "acct": "USD 6 retained and six fixture points remain",
+   "fr": "bil.receipts.issue,pay.tenders.authorize,pay.refunds.approve,crm.point_events.award",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "USD 6 retained and six fixture points remain. A financial refund alone cannot return prepared ingredients to stock."
+  },
+  {
+   "code": "WF-13",
+   "name": "Fulfill a delivery order",
+   "actors": "Server, kitchen, courier coordinator, finance",
+   "pre": "A configured partner sends a unique order",
+   "trigger": "EXT17 arrives with mapped item and option codes",
+   "main": [
+    "Validate channel menu and promise",
+    "Accept once",
+    "Release station tasks",
+    "Confirm pickup with courier",
+    "Record delivery evidence",
+    "Match platform remittance"
+   ],
+   "alt": [
+    "Review unmapped orders before acceptance"
+   ],
+   "exc": [
+    "A repeated partner reference returns its existing order without refiring"
+   ],
+   "statuses": "tickets: queued → acknowledged → preparing → ready → handed_over; queued → cancelled; dispatches: ready → dispatched → delivered",
+   "gates": "A repeated partner reference returns its existing order without refiring",
+   "db": "channel_orders, tickets, dispatches, partner_settlements",
+   "acct": "USD 20 sale less USD 3 platform fee produces USD 17 expected cash clearing",
+   "fr": "ord.order_lines.amend,kds.tickets.acknowledge,rpt.device_jobs.retry,dlv.channel_orders.accept,dlv.dispatches.release,dlv.partner_settlements.reconcile",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "USD 20 sale less USD 3 platform fee produces USD 17 expected cash clearing. A repeated partner reference returns its existing order without refiring."
+  },
+  {
+   "code": "WF-14",
+   "name": "Close a trading day",
+   "actors": "Cashier, supervisor, finance officer",
+   "pre": "Open orders and pending payments are listed by register",
+   "trigger": "The outgoing team requests close",
+   "main": [
+    "Resolve or transfer open checks",
+    "Freeze drawer movement",
+    "Count cash by currency",
+    "Compare expected cash",
+    "Investigate shortage",
+    "Approve close and export events"
+   ],
+   "alt": [
+    "Pass an active table to an authorized next shift with a recorded handoff"
+   ],
+   "exc": [
+    "An unresolved variance prevents unreviewed close"
+   ],
+   "statuses": "shifts: open → counted → closed",
+   "gates": "An unresolved variance prevents unreviewed close",
+   "db": "shifts, cash_entries, closings, journals",
+   "acct": "USD 50 opening plus USD 4 receipt less USD 2 payout gives USD 52 expected; USD 51 counted leaves a USD 1 shortage",
+   "fr": "fin.shifts.start,fin.cash_entries.record,fin.closings.review,fin.journals.export",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "USD 50 opening plus USD 4 receipt less USD 2 payout gives USD 52 expected; USD 51 counted leaves a USD 1 shortage. An unresolved variance prevents unreviewed close."
+  },
+  {
+   "code": "WF-15",
+   "name": "Recover a station outage",
+   "actors": "Expediter, station operator, supervisor",
+   "pre": "A kitchen display has stopped acknowledging new work",
+   "trigger": "An order reaches the affected station",
+   "main": [
+    "Retain the original send key",
+    "Try the assigned fallback printer",
+    "Verify physical receipt",
+    "Record manual acknowledgment",
+    "Reconcile outstanding revisions when the display reconnects"
+   ],
+   "alt": [
+    "A supervisor can move the same job to another approved printer"
+   ],
+   "exc": [
+    "A device retry cannot create a second prep start or meal"
+   ],
+   "statuses": "tickets: queued → acknowledged → preparing → ready → handed_over; queued → cancelled",
+   "gates": "A device retry cannot create a second prep start or meal",
+   "db": "stations, tickets, device_jobs, usage_events",
+   "acct": "One logical order item, one actual production start and one ingredient issue",
+   "fr": "ord.order_lines.amend,kds.tickets.acknowledge,kds.stations.activate,rpt.device_jobs.retry,rec.usage_events.post,rpt.device_jobs.dispatch",
+   "audit": "Retain the source document, branch, user, decision time and operation key for each transition.",
+   "ac": "One logical order item, one actual production start and one ingredient issue. A device retry cannot create a second prep start or meal."
+  }
+ ],
+ "rpt": [
+  [
+   "RPT-01",
+   "Daily outlet sales",
+   "Checks, splitting and receipts",
+   "Authorized branches, local date interval and cutoff",
+   "outlet, trading date, channel, net sales, tax, service",
+   "Sum settled leaf checks less confirmed refunds. Exclude closed split parents and previews.",
+   "checks, check_lines, refunds",
+   "bil.checks:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-02",
+   "Menu mix",
+   "Order entry and fulfillment",
+   "Authorized branches, local date interval and cutoff",
+   "item, size, units, net proceeds, share",
+   "Group fulfilled paid quantities by variant and channel. Show free remakes separately.",
+   "orders, order_lines, variants",
+   "ord.orders:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-03",
+   "Modifier uptake",
+   "Order entry and fulfillment",
+   "Authorized branches, local date interval and cutoff",
+   "option, eligible units, selected units, revenue",
+   "Divide distinct eligible drink units with a selected option by eligible units. Return unavailable for zero denominator.",
+   "line_options, order_lines",
+   "ord.line_options:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-04",
+   "Table turnover",
+   "Tables and guest service",
+   "Authorized branches, local date interval and cutoff",
+   "area, occupied minutes, completed parties, covers",
+   "Count completed parties and total guest covers by area. Preserve session lineage across moves.",
+   "table_sessions, dining_tables",
+   "flr.table_sessions:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-05",
+   "Station preparation time",
+   "Kitchen and barista display",
+   "Authorized branches, local date interval and cutoff",
+   "station, daypart, quantity, elapsed seconds",
+   "Measure start-to-ready seconds for completed items. Exclude queued cancellations and show p50 and p95.",
+   "tickets, ticket_items",
+   "kds.tickets:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-06",
+   "Void and remake log",
+   "Kitchen and barista display",
+   "Authorized branches, local date interval and cutoff",
+   "station, reason, original, replacement, approver",
+   "Group one root item and its replacement chain by reason. Count actual starts separately from customer charges.",
+   "ticket_items, remakes, waste",
+   "kds.ticket_items:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-07",
+   "Tender reconciliation",
+   "Payments and refunds",
+   "Authorized branches, local date interval and cutoff",
+   "method, currency, applied, returned, unmatched",
+   "Aggregate matched captures and confirmed refunds independently by provider reference before joining.",
+   "tenders, payment_events, refunds",
+   "pay.tenders:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-08",
+   "Drawer variance",
+   "Shift close and accounting",
+   "Authorized branches, local date interval and cutoff",
+   "terminal, cashier, currency, expected, counted, variance",
+   "Opening float plus signed cash entries yields expected. Counted less expected gives difference.",
+   "cash_entries, shifts, closings",
+   "fin.cash_entries:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-09",
+   "Ingredient inventory",
+   "Ingredients and outlet stock",
+   "Authorized branches, local date interval and cutoff",
+   "ingredient, location, base unit, physical, available",
+   "Sum signed movements to cutoff by lot, excluding blocked lots from available quantity.",
+   "ingredients, lots, movements",
+   "inv.ingredients:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-10",
+   "Reorder list",
+   "Ingredients and outlet stock",
+   "Authorized branches, local date interval and cutoff",
+   "stock code, base units, available, threshold",
+   "Compare eligible balances with base-unit minimums and show open supply separately.",
+   "ingredients, lots, movements",
+   "inv.ingredients:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-11",
+   "Recipe cost and margin",
+   "Recipes and batch preparation",
+   "Authorized branches, local date interval and cutoff",
+   "variant, recognized sales, actual input cost, contribution",
+   "Aggregate historical lot issues per sold item before joining net proceeds. Divide contribution by net proceeds when positive.",
+   "usage_events, lots, check_lines",
+   "rec.usage_events:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-12",
+   "Waste analysis",
+   "Waste and stock counts",
+   "Authorized branches, local date interval and cutoff",
+   "ingredient, station, reason, quantity, cost",
+   "Value lost material at posted lot cost; distinguish already issued waste from new inventory deductions.",
+   "waste, lots, ticket_items",
+   "cnt.waste:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-13",
+   "Count variance",
+   "Waste and stock counts",
+   "Authorized branches, local date interval and cutoff",
+   "location, ingredient, expected, counted, variance",
+   "Compare the final accepted pass to cutoff, showing applied and pending corrections separately.",
+   "counts, count_lines, adjustments",
+   "cnt.counts:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-14",
+   "Purchase fulfillment",
+   "Purchasing and branch transfers",
+   "Authorized branches, local date interval and cutoff",
+   "supplier, order, ordered, delivered, pending",
+   "Compare approved quantities with accepted and reversed receipt rows in one unit per ingredient.",
+   "purchase_orders, goods_receipts",
+   "pur.purchase_orders:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-15",
+   "Delivery remittance",
+   "Pickup and delivery",
+   "Authorized branches, local date interval and cutoff",
+   "partner, order, gross, fees, expected, received",
+   "Compare gross less fees and confirmed credits with actual receipt. Flag unmatched references separately.",
+   "channel_orders, partner_settlements",
+   "dlv.channel_orders:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-16",
+   "Loyalty movement",
+   "Customers and loyalty",
+   "Authorized branches, local date interval and cutoff",
+   "member, earned, redeemed, reversed, current balance",
+   "Sum signed point events by customer across authorized outlets using unique event IDs.",
+   "point_events, customers",
+   "crm.point_events:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-17",
+   "Transfer discrepancies",
+   "Purchasing and branch transfers",
+   "Authorized branches, local date interval and cutoff",
+   "source, destination, ingredient, sent, received, in transit",
+   "Compare each outgoing line to confirmed arrival and unresolved quantity by transfer reference.",
+   "transfers, movements",
+   "pur.transfers:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ],
+  [
+   "RPT-18",
+   "Manager exceptions",
+   "Reporting and audit",
+   "Authorized branches, local date interval and cutoff",
+   "action, source, initiator, approver, result",
+   "Group approvals by source event and actor, with separate counts of rejected and applied decisions.",
+   "audit_events, overrides, refunds",
+   "rpt.audit_events:V",
+   "By branch and listed dimensions",
+   "Separate monetary columns by currency; display quantities in their base units."
+  ]
+ ],
+ "nfr": [
+  [
+   "Performance",
+   "Concurrent users",
+   "Proposed pilot load is 30 active tills, 20 service tablets and 20 station screens across five outlets for 30 minutes, with fewer than 1% server errors."
+  ],
+  [
+   "Performance",
+   "Large dataset handling",
+   "With 2 million historical checks and 10 million order lines, exact receipt lookup completes within 1 second at p95."
+  ],
+  [
+   "Performance",
+   "Menu browsing",
+   "Load a cached 300-item outlet menu within 1.5 seconds at p95 on the approved terminal."
+  ],
+  [
+   "Performance",
+   "Basket totals",
+   "Recalculate 25 lines with options, offers and service charges within 500 ms at p95."
+  ],
+  [
+   "Performance",
+   "Station delivery",
+   "Display a committed send on every connected destination within 2 seconds at p95 under pilot load."
+  ],
+  [
+   "Performance",
+   "Cash checkout",
+   "Commit a ten-line cash transaction within 2 seconds at p95, excluding paper output."
+  ],
+  [
+   "Performance",
+   "Close report",
+   "Calculate a 1,000-entry register summary within 5 seconds at p95."
+  ],
+  [
+   "Availability",
+   "Trading availability",
+   "Proposed monthly availability is 99.5% for ordering, preparation acknowledgment and settlement during scheduled trading hours."
+  ],
+  [
+   "Availability",
+   "Printer fault",
+   "A disconnected printer shall leave every posted receipt retrievable throughout a 30-minute fault drill."
+  ],
+  [
+   "Reliability",
+   "Kitchen replay",
+   "One hundred identical submit retries produce one logical ticket per required station and revision."
+  ],
+  [
+   "Reliability",
+   "Concurrent editing",
+   "In 50 simultaneous line-edit pairs, preserve one valid revision and show a conflict for each stale write."
+  ],
+  [
+   "Reliability",
+   "Prep event replay",
+   "One hundred replays of the same production start yield one set of component issues."
+  ],
+  [
+   "Reliability",
+   "Callback replay",
+   "Repeated delivery of one payment success 100 times yields one posted tender."
+  ],
+  [
+   "Reliability",
+   "Open shift recovery",
+   "Recover pending checks and their current station status within 60 seconds after terminal reconnection on the pilot network."
+  ],
+  [
+   "Reliability",
+   "Partial payment",
+   "Across 20 injected disconnects between tenders, recover each previously applied amount and the exact unpaid remainder."
+  ],
+  [
+   "Scalability",
+   "Peak ordering",
+   "At twice the reference ordering load with extra workers, station delivery stays below 4 seconds at p95."
+  ],
+  [
+   "Maintainability",
+   "Menu revisions",
+   "Run fixed-price, modifier, combo, recipe substitution and historical reprint fixtures on every price-engine release."
+  ],
+  [
+   "Maintainability",
+   "Schema upgrades",
+   "Rehearse forward migration and roll back to a compatible recovery point using a prior-release copy before launch."
+  ],
+  [
+   "Usability",
+   "Counter speed",
+   "Four of five trained cashiers enter two modified drinks and a sandwich and settle cash within 60 seconds."
+  ],
+  [
+   "Usability",
+   "Bar task",
+   "Five pilot baristas can identify the extra-shot drink and its milk selection in ten mixed tickets without opening the financial check."
+  ],
+  [
+   "Usability",
+   "Table service",
+   "Four of five trained servers move a party and add one round within 45 seconds without resending the first round."
+  ],
+  [
+   "Accessibility",
+   "Keyboard",
+   "Complete menu search, modifier choice, payment and reprint using keyboard navigation alone."
+  ],
+  [
+   "Accessibility",
+   "Status",
+   "Display text labels alongside color for pending, preparing, ready, late and cancelled items."
+  ],
+  [
+   "Accessibility",
+   "Touch controls",
+   "Use a proposed minimum 44 by 44 CSS pixel target for primary station and checkout actions on supported touch screens."
+  ],
+  [
+   "Compatibility",
+   "Browser matrix",
+   "Verify checkout and shift close on the approved desktop browsers and service tablet configuration before release."
+  ],
+  [
+   "Compatibility",
+   "Output devices",
+   "Print ten bilingual test receipts and ten station slips without clipping modifier text or totals on each approved paper width."
+  ],
+  [
+   "Localization",
+   "Khmer display",
+   "A native reviewer verifies 30 menu labels, ten preparation notes and three bilingual receipt examples."
+  ],
+  [
+   "Localization",
+   "Business date",
+   "Apply the outlet cutoff correctly to tests one second before, exactly at and one second after local rollover."
+  ],
+  [
+   "Localization",
+   "Currencies",
+   "Reproduce both tender and settlement amounts with the stored rate on all dual-currency fixtures."
+  ],
+  [
+   "Data",
+   "Unit arithmetic",
+   "One thousand 0.001 kg inputs yield exactly 1000 g in an ingredient measured in grams."
+  ],
+  [
+   "Data",
+   "Rounding",
+   "All three-way split fixtures reconcile child amounts to the source check with zero unassigned minor units."
+  ],
+  [
+   "Data",
+   "Recipe lineage",
+   "Resolve each of 50 sampled issues to the frozen recipe or the corresponding batch, plus its consumed lot."
+  ],
+  [
+   "Data",
+   "Import replay",
+   "Reprocessing 5,000 unchanged menu and inventory records adds zero duplicate master records."
+  ],
+  [
+   "Privacy",
+   "Kitchen projection",
+   "All kitchen responses exclude addresses, contact numbers, loyalty balances and payment credentials."
+  ],
+  [
+   "Privacy",
+   "Public pickup",
+   "In all pilot pickup fixtures expose only the public code and operational collection state."
+  ],
+  [
+   "Auditability",
+   "Exceptions",
+   "Trace each of 30 sampled voids, remakes and restricted discounts to an actor, reason and source revision."
+  ],
+  [
+   "Auditability",
+   "Tender evidence",
+   "Link every submitted refund in the acceptance dataset to a verified source tender and remaining refundable balance."
+  ],
+  [
+   "Operability",
+   "Station backlog",
+   "Alert the expediter when an online destination has failed to acknowledge a send for the proposed 30-second threshold."
+  ],
+  [
+   "Operability",
+   "Payment uncertainty",
+   "Alert finance within five minutes after the agreed pending-payment age threshold is exceeded."
+  ],
+  [
+   "Operability",
+   "Stock drift",
+   "Rebuild balances daily from signed stock entries and report every discrepancy by outlet and lot."
+  ],
+  [
+   "Backup",
+   "Recovery point",
+   "Proposed recovery point is at most 15 minutes of database changes, tested with an isolated recovery exercise."
+  ],
+  [
+   "Backup",
+   "Recovery time",
+   "Restore open orders, prior checks and private receipt artifacts within four hours in the pilot exercise."
+  ],
+  [
+   "Deployment",
+   "Branch readiness",
+   "Require one test order for each active route, one refund, one interrupted print and one till close before live sales."
+  ],
+  [
+   "Portability",
+   "On-premises test",
+   "Install on a clean approved Docker host and complete a local-network counter-to-kitchen transaction."
+  ],
+  [
+   "Supportability",
+   "Trace lookup",
+   "Locate a disputed check, its ticket revisions and payment references within five minutes using a receipt identifier."
+  ]
+ ],
+ "sec": [
+  [
+   "Authorization",
+   "Tenant boundary",
+   "Enforce merchant isolation in both database row policies and application authorization."
+  ],
+  [
+   "Authorization",
+   "Outlet duty",
+   "Check active membership and outlet context before exposing checks, staff or stock records."
+  ],
+  [
+   "Authorization",
+   "Drawer assignment",
+   "Require the correct terminal, open shift and currency before posting cash."
+  ],
+  [
+   "Authorization",
+   "Station scope",
+   "Allow kitchen staff to see their assigned station items and preparation instructions only."
+  ],
+  [
+   "Authorization",
+   "Approval separation",
+   "Enforce independent review for restricted refunds, price exceptions, material adjustments and till variances."
+  ],
+  [
+   "Authorization",
+   "Cost masking",
+   "Exclude ingredient costs and margins from cashier and guest projections unless separately authorized."
+  ],
+  [
+   "Authorization",
+   "Service identities",
+   "Limit each job worker to its event type and tenant and deny interactive override privileges."
+  ],
+  [
+   "Authentication",
+   "Individual accounts",
+   "Attribute each staff action to one enrolled identity, including changes made at a shared terminal."
+  ],
+  [
+   "Authentication",
+   "Elevated access",
+   "Require a second factor for privileged configuration, role changes and finance export administration."
+  ],
+  [
+   "Authentication",
+   "Inactive terminal",
+   "Lock the unattended till after the configured idle time while preserving its server-side check."
+  ],
+  [
+   "Authentication",
+   "Revocation",
+   "Invalidate active staff and device access after account suspension or device revocation."
+  ],
+  [
+   "Integrity",
+   "Version checks",
+   "Reject stale order, recipe and check updates before writing downstream changes."
+  ],
+  [
+   "Integrity",
+   "Operation keys",
+   "For each idempotent command reject reuse of the same key with altered business content."
+  ],
+  [
+   "Integrity",
+   "Stock postings",
+   "Restrict changes to posted stock entries to linked compensating transactions."
+  ],
+  [
+   "Integrity",
+   "Ticket source",
+   "Verify outlet, station assignment, source line and revision before starting or completing preparation."
+  ],
+  [
+   "Integrity",
+   "Guest totals",
+   "Resolve authoritative prices, permitted discounts and taxes at the API boundary before payment."
+  ],
+  [
+   "Payment",
+   "Provider authentication",
+   "Verify the origin, merchant, reference, amount, currency and unique provider event before application."
+  ],
+  [
+   "Payment",
+   "Payment privacy",
+   "Keep sensitive payment credentials in the approved hosted payment environment."
+  ],
+  [
+   "Payment",
+   "Uncertain outcomes",
+   "Require reference-based reconciliation before retrying a collection or refund of uncertain status."
+  ],
+  [
+   "Payment",
+   "Refund eligibility",
+   "Protect the captured remainder under an atomic check including unresolved prior refunds."
+  ],
+  [
+   "Privacy",
+   "Customer opt-in",
+   "Recheck the approved purpose and current contact preference before dispatching a promotion."
+  ],
+  [
+   "Privacy",
+   "Delivery details",
+   "Expose delivery address and contact only to assigned staff while fulfilling the authorized purpose."
+  ],
+  [
+   "Privacy",
+   "Pickup board",
+   "Publish no personal name or receipt secret on the public-facing ready screen."
+  ],
+  [
+   "Storage",
+   "Private outputs",
+   "Authorize receipt and report retrieval on every request and expire temporary download grants."
+  ],
+  [
+   "Storage",
+   "Retention",
+   "Apply approved retention periods by record class and preserve evidence under an active dispute."
+  ],
+  [
+   "Operations",
+   "Connection security",
+   "Use authenticated encrypted transport for terminals, services and provider events."
+  ],
+  [
+   "Operations",
+   "Credential handling",
+   "Inject secrets from the approved secret store and rehearse rotation before rollout."
+  ],
+  [
+   "Operations",
+   "Log controls",
+   "Omit authentication secrets, reusable payment credentials and full customer contact details from system logs."
+  ],
+  [
+   "Operations",
+   "Audit access",
+   "Log restricted report retrieval with staff, branch filters, event time and row count."
+  ],
+  [
+   "Operations",
+   "Restore isolation",
+   "Prevent recovery drills from sending genuine payment requests, kitchen orders or customer notifications."
+  ]
+ ],
+ "roles": [
+  [
+   "ADM",
+   "Administrator",
+   "Assigned duties in outlet administration."
+  ],
+  [
+   "MENU",
+   "Menu manager",
+   "Assigned duties in menu and modifiers, prices, deals and charges."
+  ],
+  [
+   "WAIT",
+   "Server",
+   "Assigned duties in tables and guest service, pickup and delivery, menu and modifiers, order entry and fulfillment, checks, splitting and receipts, kitchen and barista display."
+  ],
+  [
+   "CASH",
+   "Cashier",
+   "Assigned duties in order entry and fulfillment, checks, splitting and receipts, menu and modifiers, tables and guest service, kitchen and barista display, payments and refunds, shift close and accounting, customers and loyalty, pickup and delivery, reporting and audit."
+  ],
+  [
+   "COOK",
+   "Station operator",
+   "Assigned duties in kitchen and barista display, order entry and fulfillment, recipes and batch preparation, waste and stock counts."
+  ],
+  [
+   "FIN",
+   "Finance officer",
+   "Assigned duties in payments and refunds, shift close and accounting, checks, splitting and receipts, reporting and audit, pickup and delivery."
+  ],
+  [
+   "CHEF",
+   "Recipe manager",
+   "Assigned duties in recipes and batch preparation, menu and modifiers, ingredients and outlet stock, waste and stock counts, kitchen and barista display."
+  ],
+  [
+   "STOCK",
+   "Stock controller",
+   "Assigned duties in ingredients and outlet stock, waste and stock counts, purchasing and branch transfers, recipes and batch preparation."
+  ],
+  [
+   "BUY",
+   "Purchasing officer",
+   "Assigned duties in purchasing and branch transfers, ingredients and outlet stock."
+  ],
+  [
+   "LEAD",
+   "Outlet supervisor",
+   "Assigned duties in customers and loyalty, prices, deals and charges, order entry and fulfillment, checks, splitting and receipts, payments and refunds, shift close and accounting, waste and stock counts, kitchen and barista display, purchasing and branch transfers, reporting and audit."
+  ],
+  [
+   "AUD",
+   "Business auditor",
+   "Assigned duties in reporting and audit, checks, splitting and receipts, shift close and accounting, ingredients and outlet stock, payments and refunds, kitchen and barista display."
+  ],
+  [
+   "SYS",
+   "Service worker",
+   "Assigned duties in outlet administration, menu and modifiers, prices, deals and charges, tables and guest service, order entry and fulfillment, kitchen and barista display, checks, splitting and receipts, payments and refunds, recipes and batch preparation, ingredients and outlet stock, purchasing and branch transfers, waste and stock counts, customers and loyalty, pickup and delivery, shift close and accounting, reporting and audit."
+  ]
+ ],
+ "matrix": {
+  "ADM": {
+   "IAM": "VCUM"
+  },
+  "MENU": {
+   "MNU": "VCUM",
+   "PRC": "VCUM"
+  },
+  "WAIT": {
+   "MNU": "V",
+   "FLR": "VCUM",
+   "ORD": "VCUM",
+   "KDS": "V",
+   "BIL": "VM",
+   "DLV": "VCUM"
+  },
+  "CASH": {
+   "MNU": "V",
+   "FLR": "VM",
+   "ORD": "VCUM",
+   "KDS": "V",
+   "BIL": "VCUM",
+   "PAY": "VCM",
+   "CRM": "VM",
+   "DLV": "VM",
+   "FIN": "VM",
+   "RPT": "VM"
+  },
+  "COOK": {
+   "ORD": "V",
+   "KDS": "VCUM",
+   "REC": "VM",
+   "CNT": "VM"
+  },
+  "FIN": {
+   "BIL": "V",
+   "PAY": "VCUM",
+   "DLV": "V",
+   "FIN": "VCUM",
+   "RPT": "VM"
+  },
+  "CHEF": {
+   "MNU": "V",
+   "KDS": "VM",
+   "REC": "VCUM",
+   "INV": "VM",
+   "CNT": "VM"
+  },
+  "STOCK": {
+   "REC": "V",
+   "INV": "VCUM",
+   "PUR": "VM",
+   "CNT": "VCUM"
+  },
+  "BUY": {
+   "INV": "V",
+   "PUR": "VCUM"
+  },
+  "LEAD": {
+   "PRC": "VM",
+   "ORD": "VM",
+   "KDS": "VM",
+   "BIL": "VM",
+   "PAY": "VM",
+   "PUR": "VM",
+   "CNT": "VM",
+   "CRM": "VCUM",
+   "FIN": "VM",
+   "RPT": "VM"
+  },
+  "AUD": {
+   "KDS": "V",
+   "BIL": "V",
+   "PAY": "V",
+   "INV": "V",
+   "FIN": "V",
+   "RPT": "VCUM"
+  },
+  "SYS": {
+   "IAM": "V",
+   "MNU": "V",
+   "PRC": "V",
+   "FLR": "V",
+   "ORD": "V",
+   "KDS": "VM",
+   "BIL": "V",
+   "PAY": "VM",
+   "REC": "VM",
+   "INV": "V",
+   "PUR": "V",
+   "CNT": "V",
+   "CRM": "VM",
+   "DLV": "V",
+   "FIN": "V",
+   "RPT": "VM"
+  }
+ },
+ "status": {
+  "table_sessions": "open → settled → closed; open → merged",
+  "orders": "open → submitted → fulfilled → closed; open → cancelled; submitted → cancelled",
+  "tickets": "queued → acknowledged → preparing → ready → handed_over; queued → cancelled",
+  "checks": "open → partially_paid → settled; open → settled; open → split → closed",
+  "tenders": "pending → verified → applied; pending → failed; pending → uncertain; uncertain → verified",
+  "refunds": "requested → approved → submitted → confirmed; submitted → uncertain; uncertain → confirmed",
+  "prep_batches": "draft → posted → reversed",
+  "purchase_orders": "draft → submitted → approved → received → closed",
+  "goods_receipts": "draft → posted → reversed",
+  "transfers": "draft → dispatched → received; dispatched → disputed; disputed → received",
+  "counts": "planned → frozen → counted → reviewed → closed",
+  "adjustments": "requested → approved → posted",
+  "dispatches": "ready → dispatched → delivered",
+  "shifts": "open → counted → closed",
+  "imports": "staged → validated → committed; staged → rejected"
+ },
+ "tabs": {
+  "outlets": "master",
+  "terminals": "master",
+  "users": "master",
+  "grants": "master",
+  "menu_items": "master",
+  "variants": "master",
+  "modifier_groups": "master",
+  "options": "master",
+  "price_books": "master",
+  "offers": "master",
+  "charges": "master",
+  "overrides": "master",
+  "areas": "master",
+  "dining_tables": "master",
+  "table_sessions": "doc",
+  "seat_allocations": "master",
+  "orders": "doc",
+  "order_lines": "master",
+  "line_options": "master",
+  "handoffs": "master",
+  "stations": "master",
+  "tickets": "doc",
+  "ticket_items": "master",
+  "remakes": "master",
+  "checks": "doc",
+  "check_lines": "master",
+  "splits": "master",
+  "receipts": "master",
+  "tenders": "doc",
+  "payment_events": "ledger",
+  "refunds": "doc",
+  "fx_rates": "master",
+  "recipes": "master",
+  "components": "master",
+  "prep_batches": "doc",
+  "usage_events": "ledger",
+  "ingredients": "master",
+  "lots": "master",
+  "movements": "ledger",
+  "locations": "master",
+  "suppliers": "master",
+  "purchase_orders": "doc",
+  "goods_receipts": "doc",
+  "transfers": "doc",
+  "waste": "master",
+  "counts": "doc",
+  "count_lines": "master",
+  "adjustments": "doc",
+  "customers": "master",
+  "loyalty_rules": "master",
+  "point_events": "ledger",
+  "consents": "master",
+  "channel_orders": "master",
+  "pickup_queue": "master",
+  "dispatches": "doc",
+  "partner_settlements": "master",
+  "shifts": "doc",
+  "cash_entries": "ledger",
+  "closings": "master",
+  "journals": "ledger",
+  "report_runs": "master",
+  "audit_events": "ledger",
+  "imports": "doc",
+  "device_jobs": "master"
+ },
+ "wires": [
+  [
+   "Menu editor",
+   "UI-MNU-01",
+   [
+    [
+     "Item",
+     "Iced latte · Large"
+    ],
+    [
+     "Recipe",
+     "LAT-L · Revision 3"
+    ],
+    [
+     "Production",
+     "Bar"
+    ],
+    [
+     "Base price",
+     "USD 3.00"
+    ],
+    [
+     "**Primary action**",
+     "**Publish changes**"
+    ]
+   ]
+  ],
+  [
+   "Dining room",
+   "UI-FLR-02",
+   [
+    [
+     "Main room · T04",
+     "3 guests · Active"
+    ],
+    [
+     "Terrace · T08",
+     "Available"
+    ],
+    [
+     "Current server",
+     "Chan Lina"
+    ],
+    [
+     "Open check",
+     "USD 10.00"
+    ],
+    [
+     "**Primary action**",
+     "**Open check**"
+    ]
+   ]
+  ],
+  [
+   "Counter order · A017",
+   "UI-ORD-01",
+   [
+    [
+     "2 × Large iced latte",
+     "USD 6.00"
+    ],
+    [
+     "Extra shot · First latte",
+     "USD 0.50"
+    ],
+    [
+     "1 × Sandwich",
+     "USD 4.50"
+    ],
+    [
+     "Before discount",
+     "USD 11.00"
+    ],
+    [
+     "**Primary action**",
+     "**Send to stations**"
+    ]
+   ]
+  ],
+  [
+   "Bar queue · A017",
+   "UI-KDS-02",
+   [
+    [
+     "Large iced latte × 1",
+     "Extra shot · No ice"
+    ],
+    [
+     "Large iced latte × 1",
+     "Standard"
+    ],
+    [
+     "Sent at",
+     "10:00 · Takeaway"
+    ],
+    [
+     "Status",
+     "Awaiting start"
+    ],
+    [
+     "**Primary action**",
+     "**Start drinks**"
+    ]
+   ]
+  ],
+  [
+   "Kitchen queue · A017",
+   "UI-KDS-03",
+   [
+    [
+     "Sandwich × 1",
+     "No onion"
+    ],
+    [
+     "Channel",
+     "Takeaway"
+    ],
+    [
+     "Started",
+     "10:01"
+    ],
+    [
+     "Pickup",
+     "Counter · A017"
+    ],
+    [
+     "**Primary action**",
+     "**Mark ready**"
+    ]
+   ]
+  ],
+  [
+   "Review check · A017",
+   "UI-BIL-01",
+   [
+    [
+     "Menu subtotal",
+     "USD 11.00"
+    ],
+    [
+     "Two-drink promotion",
+     "− USD 1.00"
+    ],
+    [
+     "Tax and service",
+     "USD 0.00"
+    ],
+    [
+     "Total due",
+     "USD 10.00"
+    ],
+    [
+     "**Primary action**",
+     "**Take payment**"
+    ]
+   ]
+  ],
+  [
+   "Split tender · A017",
+   "UI-PAY-01",
+   [
+    [
+     "Cash applied",
+     "USD 4.00"
+    ],
+    [
+     "QR payment",
+     "USD 6.00 · Confirmed"
+    ],
+    [
+     "Total applied",
+     "USD 10.00"
+    ],
+    [
+     "Remaining",
+     "USD 0.00"
+    ],
+    [
+     "**Primary action**",
+     "**Issue receipt**"
+    ]
+   ]
+  ],
+  [
+   "Customer pickup board",
+   "UI-DLV-02",
+   [
+    [
+     "A015",
+     "Preparing"
+    ],
+    [
+     "A016",
+     "Preparing"
+    ],
+    [
+     "A017",
+     "Ready · Counter 1"
+    ],
+    [
+     "A018",
+     "Preparing"
+    ],
+    [
+     "**Primary action**",
+     "**Confirm collection**"
+    ]
+   ]
+  ],
+  [
+   "Recipe · Large iced latte",
+   "UI-REC-01",
+   [
+    [
+     "House espresso beans",
+     "18 g"
+    ],
+    [
+     "Milk",
+     "180 ml"
+    ],
+    [
+     "Extra shot option",
+     "+ 9 g beans"
+    ],
+    [
+     "Default yield",
+     "1 drink"
+    ],
+    [
+     "**Primary action**",
+     "**Review revision**"
+    ]
+   ]
+  ],
+  [
+   "Receive a purchase",
+   "UI-PUR-03",
+   [
+    [
+     "Delivery note",
+     "DN-017"
+    ],
+    [
+     "Coffee beans",
+     "2 bags × 1 kg"
+    ],
+    [
+     "Cost per bag",
+     "USD 12.00"
+    ],
+    [
+     "Accepted total",
+     "2000 g · USD 24.00"
+    ],
+    [
+     "**Primary action**",
+     "**Post receipt**"
+    ]
+   ]
+  ],
+  [
+   "Count review · Bar",
+   "UI-CNT-03",
+   [
+    [
+     "Ingredient",
+     "Espresso beans"
+    ],
+    [
+     "Expected",
+     "1955 g"
+    ],
+    [
+     "Observed",
+     "1945 g"
+    ],
+    [
+     "Variance",
+     "−10 g"
+    ],
+    [
+     "**Primary action**",
+     "**Request recount**"
+    ]
+   ]
+  ],
+  [
+   "Cash drawer · PP01",
+   "UI-FIN-03",
+   [
+    [
+     "Opening float",
+     "USD 50.00"
+    ],
+    [
+     "Cash sale less payout",
+     "USD 2.00"
+    ],
+    [
+     "Expected / Counted",
+     "USD 52.00 / 51.00"
+    ],
+    [
+     "Shortage",
+     "USD 1.00"
+    ],
+    [
+     "**Primary action**",
+     "**Request review**"
+    ]
+   ]
+  ],
+  [
+   "Delivery handoff",
+   "UI-DLV-03",
+   [
+    [
+     "Partner order",
+     "EXT17"
+    ],
+    [
+     "Kitchen status",
+     "Ready"
+    ],
+    [
+     "Courier reference",
+     "C-04"
+    ],
+    [
+     "Promised time",
+     "12:30"
+    ],
+    [
+     "**Primary action**",
+     "**Release to courier**"
+    ]
+   ]
+  ]
+ ],
+ "mmd": {
+  "context": [
+   "System context of the Café POS / Food & Beverage POS",
+   "flowchart TB\n  N0[\"Cashier and servers\"]\n  N1[\"POS service\"]\n  N2[\"Kitchen and bar\"]\n  N3[\"Delivery partner\"]\n  N4[\"Payment provider\"]\n  N5[\"Finance and stock\"]\n  N0 --> N1\n  N1 --> N2\n  N3 --> N1\n  N1 --> N4\n  N1 --> N5"
+  ],
+  "modules": [
+   "Module dependency map",
+   "flowchart TB\n  N0[\"Menu and recipe\"]\n  N1[\"Order revision\"]\n  N2[\"Station ticket\"]\n  N3[\"Preparation start\"]\n  N4[\"Lot issue\"]\n  N5[\"Check\"]\n  N6[\"Tender\"]\n  N7[\"Receipt\"]\n  N0 --> N1\n  N1 --> N2\n  N2 --> N3\n  N3 --> N4\n  N1 --> N5\n  N5 --> N6\n  N6 --> N7"
+  ],
+  "erd_core": [
+   "Conceptual ERD of core entities",
+   "erDiagram\n    outlets ||--o{ terminals : \"\"\n    terminals ||--o{ orders : \"\"\n    orders ||--o{ order_lines : \"\"\n    variants ||--o{ order_lines : \"\"\n    order_lines ||--o{ line_options : \"\"\n    orders ||--o{ tickets : \"\"\n    tickets ||--o{ ticket_items : \"\"\n    order_lines ||--o{ ticket_items : \"\"\n    orders ||--o{ checks : \"\"\n    checks ||--o{ check_lines : \"\"\n    order_lines ||--o{ check_lines : \"\"\n    checks ||--o{ tenders : \"\"\n    ticket_items |o--o{ usage_events : \"\"\n    lots ||--o{ usage_events : \"\"\n    movements ||--o{ usage_events : \"\"\n    lots ||--o{ movements : \"\""
+  ],
+  "erd_02": [
+   "ERD — Outlet administration",
+   "erDiagram\n    outlets ||--o{ terminals : \"\"\n    users ||--o{ grants : \"\"\n    outlets ||--o{ grants : \"\""
+  ],
+  "erd_03": [
+   "ERD — Menu and modifiers",
+   "erDiagram\n    stations ||--o{ menu_items : \"\"\n    menu_items ||--o{ variants : \"\"\n    menu_items ||--o{ modifier_groups : \"\"\n    modifier_groups ||--o{ options : \"\""
+  ],
+  "erd_04": [
+   "ERD — Prices, deals and charges",
+   "erDiagram\n    outlets ||--o{ price_books : \"\"\n    outlets ||--o{ charges : \"\"\n    order_lines ||--o{ overrides : \"\"\n    users ||--o{ overrides : \"\"\n    users |o--o{ overrides : \"\""
+  ],
+  "erd_05": [
+   "ERD — Tables and guest service",
+   "erDiagram\n    outlets ||--o{ areas : \"\"\n    areas ||--o{ dining_tables : \"\"\n    dining_tables ||--o{ table_sessions : \"\"\n    users ||--o{ table_sessions : \"\"\n    table_sessions ||--o{ seat_allocations : \"\"\n    order_lines ||--o{ seat_allocations : \"\""
+  ],
+  "erd_06": [
+   "ERD — Order entry and fulfillment",
+   "erDiagram\n    terminals ||--o{ orders : \"\"\n    table_sessions |o--o{ orders : \"\"\n    customers |o--o{ orders : \"\"\n    orders ||--o{ order_lines : \"\"\n    variants ||--o{ order_lines : \"\"\n    recipes |o--o{ order_lines : \"\"\n    order_lines ||--o{ line_options : \"\"\n    orders ||--o{ handoffs : \"\"\n    variants ||--o{ recipes : \"\""
+  ],
+  "erd_07": [
+   "ERD — Kitchen and barista display",
+   "erDiagram\n    orders ||--o{ order_lines : \"\"\n    outlets ||--o{ stations : \"\"\n    stations ||--o{ tickets : \"\"\n    orders ||--o{ tickets : \"\"\n    tickets ||--o{ ticket_items : \"\"\n    order_lines ||--o{ ticket_items : \"\"\n    ticket_items ||--o{ remakes : \"\"\n    users ||--o{ remakes : \"\"\n    ticket_items |o--o{ remakes : \"\"\n    users ||--o{ remakes : \"\""
+  ],
+  "erd_08": [
+   "ERD — Checks, splitting and receipts",
+   "erDiagram\n    orders ||--o{ order_lines : \"\"\n    orders ||--o{ checks : \"\"\n    checks ||--o{ check_lines : \"\"\n    order_lines ||--o{ check_lines : \"\"\n    checks ||--o{ splits : \"\"\n    checks ||--o{ splits : \"\"\n    checks ||--o{ receipts : \"\""
+  ],
+  "erd_09": [
+   "ERD — Payments and refunds",
+   "erDiagram\n    checks ||--o{ tenders : \"\"\n    shifts ||--o{ tenders : \"\"\n    fx_rates |o--o{ tenders : \"\"\n    tenders |o--o{ payment_events : \"\"\n    tenders ||--o{ refunds : \"\"\n    users ||--o{ refunds : \"\"\n    users |o--o{ refunds : \"\"\n    checks ||--o{ refunds : \"\"\n    users ||--o{ shifts : \"\""
+  ],
+  "erd_10": [
+   "ERD — Recipes and batch preparation",
+   "erDiagram\n    variants ||--o{ recipes : \"\"\n    recipes ||--o{ components : \"\"\n    ingredients ||--o{ components : \"\"\n    recipes ||--o{ prep_batches : \"\"\n    lots |o--o{ prep_batches : \"\"\n    ticket_items |o--o{ usage_events : \"\"\n    prep_batches |o--o{ usage_events : \"\"\n    ingredients ||--o{ usage_events : \"\"\n    lots ||--o{ usage_events : \"\"\n    components |o--o{ usage_events : \"\"\n    ingredients ||--o{ lots : \"\""
+  ],
+  "erd_11": [
+   "ERD — Ingredients and outlet stock",
+   "erDiagram\n    ingredients ||--o{ lots : \"\"\n    locations ||--o{ lots : \"\"\n    lots ||--o{ movements : \"\"\n    outlets ||--o{ locations : \"\""
+  ],
+  "erd_12": [
+   "ERD — Purchasing and branch transfers",
+   "erDiagram\n    outlets ||--o{ locations : \"\"\n    suppliers ||--o{ purchase_orders : \"\"\n    outlets ||--o{ purchase_orders : \"\"\n    purchase_orders ||--o{ goods_receipts : \"\"\n    locations ||--o{ transfers : \"\"\n    locations ||--o{ transfers : \"\"\n    users ||--o{ transfers : \"\"\n    users |o--o{ transfers : \"\""
+  ],
+  "erd_13": [
+   "ERD — Waste and stock counts",
+   "erDiagram\n    ingredients ||--o{ lots : \"\"\n    locations ||--o{ lots : \"\"\n    lots ||--o{ waste : \"\"\n    ticket_items |o--o{ waste : \"\"\n    locations ||--o{ counts : \"\"\n    users ||--o{ counts : \"\"\n    counts ||--o{ count_lines : \"\"\n    ingredients ||--o{ count_lines : \"\"\n    users ||--o{ count_lines : \"\"\n    count_lines ||--o{ adjustments : \"\"\n    users ||--o{ adjustments : \"\"\n    users |o--o{ adjustments : \"\""
+  ],
+  "erd_14": [
+   "ERD — Customers and loyalty",
+   "erDiagram\n    customers ||--o{ point_events : \"\"\n    checks ||--o{ point_events : \"\"\n    loyalty_rules ||--o{ point_events : \"\"\n    customers ||--o{ consents : \"\"\n    users ||--o{ consents : \"\""
+  ],
+  "erd_15": [
+   "ERD — Pickup and delivery",
+   "erDiagram\n    orders ||--o{ channel_orders : \"\"\n    orders ||--o{ pickup_queue : \"\"\n    orders ||--o{ dispatches : \"\"\n    channel_orders ||--o{ partner_settlements : \"\""
+  ],
+  "erd_16": [
+   "ERD — Shift close and accounting",
+   "erDiagram\n    shifts ||--o{ tenders : \"\"\n    terminals ||--o{ shifts : \"\"\n    users ||--o{ shifts : \"\"\n    shifts ||--o{ cash_entries : \"\"\n    tenders |o--o{ cash_entries : \"\"\n    shifts ||--o{ closings : \"\"\n    users |o--o{ closings : \"\""
+  ],
+  "erd_17": [
+   "ERD — Reporting and audit",
+   "erDiagram\n    users ||--o{ report_runs : \"\"\n    terminals |o--o{ device_jobs : \"\"\n    stations |o--o{ device_jobs : \"\""
+  ],
+  "three_tier": [
+   "Three-tier architecture with modular monolith backend",
+   "flowchart TB\n  N0[\"Browser and KDS\"]\n  N1[\"FastAPI\"]\n  N2[\"PostgreSQL\"]\n  N3[\"Private artifacts\"]\n  N4[\"Job worker\"]\n  N5[\"Station adapter\"]\n  N0 --> N1\n  N1 --> N2\n  N1 --> N3\n  N2 --> N4\n  N4 --> N5"
+  ],
+  "deploy": [
+   "Docker deployment architecture",
+   "flowchart TB\n  N0[\"Ingress\"]\n  N1[\"Web\"]\n  N2[\"API\"]\n  N3[\"Private data\"]\n  N4[\"Backup\"]\n  N5[\"Worker\"]\n  N0 --> N1\n  N1 --> N2\n  N2 --> N3\n  N3 --> N4\n  N5 --> N3"
+  ],
+  "auth": [
+   "Authentication and token sequence",
+   "flowchart TB\n  N0[\"Staff identity\"]\n  N1[\"Verify session\"]\n  N2[\"Check outlet and shift\"]\n  N3[\"Grant station actions\"]\n  N0 --> N1\n  N1 --> N2\n  N2 --> N3"
+  ],
+  "posting": [
+   "Posting",
+   "flowchart TB\n  N0[\"Order revision\"]\n  N1[\"Verify tenders\"]\n  N2[\"Settle check\"]\n  N3[\"Send tickets\"]\n  N4[\"Start item\"]\n  N5[\"Post ingredient issues\"]\n  N6[\"Receipt job\"]\n  N0 --> N1\n  N1 --> N2\n  N2 --> N3\n  N3 --> N4\n  N4 --> N5\n  N2 --> N6"
+  ],
+  "nav": [
+   "Application navigation map (top-level sidebar groups)",
+   "flowchart LR\n  APP[\"FBPOS\"]\n  APP --> N0[\"Outlet administration > Outlets\"]\n  APP --> N1[\"Outlet administration > Terminals\"]\n  APP --> N2[\"Outlet administration > Users\"]\n  APP --> N3[\"Outlet administration > Grants\"]\n  APP --> N4[\"Menu and modifiers > Menu items\"]\n  APP --> N5[\"Menu and modifiers > Variants\"]\n  APP --> N6[\"Menu and modifiers > Modifier groups\"]\n  APP --> N7[\"Menu and modifiers > Options\"]\n  APP --> N8[\"Prices, deals and charges > Price books\"]\n  APP --> N9[\"Prices, deals and charges > Offers\"]\n  APP --> N10[\"Prices, deals and charges > Charges\"]\n  APP --> N11[\"Prices, deals and charges > Overrides\"]\n  APP --> N12[\"Tables and guest service > Areas\"]\n  APP --> N13[\"Tables and guest service > Dining tables\"]\n  APP --> N14[\"Tables and guest service > Table sessions\"]\n  APP --> N15[\"Tables and guest service > Seat allocations\"]\n  APP --> N16[\"Order entry and fulfillment > Orders\"]\n  APP --> N17[\"Order entry and fulfillment > Order lines\"]\n  APP --> N18[\"Order entry and fulfillment > Line options\"]\n  APP --> N19[\"Order entry and fulfillment > Handoffs\"]\n  APP --> N20[\"Kitchen and barista display > Stations\"]\n  APP --> N21[\"Kitchen and barista display > Tickets\"]\n  APP --> N22[\"Kitchen and barista display > Ticket items\"]\n  APP --> N23[\"Kitchen and barista display > Remakes\"]\n  APP --> N24[\"Checks, splitting and receipts > Checks\"]\n  APP --> N25[\"Checks, splitting and receipts > Check lines\"]\n  APP --> N26[\"Checks, splitting and receipts > Splits\"]\n  APP --> N27[\"Checks, splitting and receipts > Receipts\"]\n  APP --> N28[\"Payments and refunds > Tenders\"]\n  APP --> N29[\"Payments and refunds > Payment events\"]\n  APP --> N30[\"Payments and refunds > Refunds\"]\n  APP --> N31[\"Payments and refunds > Fx rates\"]\n  APP --> N32[\"Recipes and batch preparation > Recipes\"]\n  APP --> N33[\"Recipes and batch preparation > Components\"]\n  APP --> N34[\"Recipes and batch preparation > Prep batches\"]\n  APP --> N35[\"Recipes and batch preparation > Usage events\"]\n  APP --> N36[\"Ingredients and outlet stock > Ingredients\"]\n  APP --> N37[\"Ingredients and outlet stock > Lots\"]\n  APP --> N38[\"Ingredients and outlet stock > Movements\"]\n  APP --> N39[\"Ingredients and outlet stock > Locations\"]\n  APP --> N40[\"Purchasing and branch transfers > Suppliers\"]\n  APP --> N41[\"Purchasing and branch transfers > Purchase orders\"]\n  APP --> N42[\"Purchasing and branch transfers > Goods receipts\"]\n  APP --> N43[\"Purchasing and branch transfers > Transfers\"]\n  APP --> N44[\"Waste and stock counts > Waste\"]\n  APP --> N45[\"Waste and stock counts > Counts\"]\n  APP --> N46[\"Waste and stock counts > Count lines\"]\n  APP --> N47[\"Waste and stock counts > Adjustments\"]\n  APP --> N48[\"Customers and loyalty > Customers\"]\n  APP --> N49[\"Customers and loyalty > Loyalty rules\"]\n  APP --> N50[\"Customers and loyalty > Point events\"]\n  APP --> N51[\"Customers and loyalty > Consents\"]\n  APP --> N52[\"Pickup and delivery > Channel orders\"]\n  APP --> N53[\"Pickup and delivery > Pickup queue\"]\n  APP --> N54[\"Pickup and delivery > Dispatches\"]\n  APP --> N55[\"Pickup and delivery > Partner settlements\"]\n  APP --> N56[\"Shift close and accounting > Shifts\"]\n  APP --> N57[\"Shift close and accounting > Cash entries\"]\n  APP --> N58[\"Shift close and accounting > Closings\"]\n  APP --> N59[\"Shift close and accounting > Journals\"]\n  APP --> N60[\"Reporting and audit > Report runs\"]\n  APP --> N61[\"Reporting and audit > Audit events\"]\n  APP --> N62[\"Reporting and audit > Imports\"]\n  APP --> N63[\"Reporting and audit > Device jobs\"]\n  APP --> N65[\"Order entry and fulfillment > Quick sale\"]\n  APP --> N66[\"Kitchen and barista display > Expediter view\"]\n  APP --> N67[\"Checks, splitting and receipts > Split and settle\"]\n  APP --> N68[\"Shift close and accounting > Close register\"]\n  APP --> N69[\"Ingredients and outlet stock > Replenishment\"]"
+  ],
+  "order_state": [
+   "Orders lifecycle",
+   "stateDiagram-v2\n  open --> submitted\n  submitted --> fulfilled\n  fulfilled --> closed\n  open --> cancelled\n  submitted --> cancelled"
+  ],
+  "ticket_state": [
+   "Tickets lifecycle",
+   "stateDiagram-v2\n  queued --> acknowledged\n  acknowledged --> preparing\n  preparing --> ready\n  ready --> handed_over\n  queued --> cancelled"
+  ],
+  "check_state": [
+   "Checks lifecycle",
+   "stateDiagram-v2\n  open --> partially_paid\n  partially_paid --> settled\n  open --> settled\n  open --> split\n  split --> closed"
+  ]
+ },
+ "erd": [
+  [
+   "Outlet administration"
+  ],
+  [
+   "Menu and modifiers"
+  ],
+  [
+   "Prices, deals and charges"
+  ],
+  [
+   "Tables and guest service"
+  ],
+  [
+   "Order entry and fulfillment"
+  ],
+  [
+   "Kitchen and barista display"
+  ],
+  [
+   "Checks, splitting and receipts"
+  ],
+  [
+   "Payments and refunds"
+  ],
+  [
+   "Recipes and batch preparation"
+  ],
+  [
+   "Ingredients and outlet stock"
+  ],
+  [
+   "Purchasing and branch transfers"
+  ],
+  [
+   "Waste and stock counts"
+  ],
+  [
+   "Customers and loyalty"
+  ],
+  [
+   "Pickup and delivery"
+  ],
+  [
+   "Shift close and accounting"
+  ],
+  [
+   "Reporting and audit"
+  ]
+ ]
+}

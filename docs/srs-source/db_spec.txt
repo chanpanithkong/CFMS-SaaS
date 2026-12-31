@@ -1,0 +1,845 @@
+T outlets | master | IAM | Branches of one client company, each with its own trading day and time zone.
+- code | TEXT | - | N | - | Code.
+- name | TEXT | - | N | - | Name.
+- zone | TEXT | - | N | - | Zone.
+- trading_cutoff | TEXT | - | N | - | Trading cutoff.
+- base_currency | TEXT | - | N | - | Base currency.
+
+T terminals | master | IAM | Registers and tablets paired to one branch.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- terminal_code | TEXT | IDX | N | - | Terminal code.
+- printer_profile | TEXT | - | N | - | Printer profile.
+- enabled | BOOLEAN | - | N | - | Enabled.
+
+T users | master | IAM | Staff accounts of one client company. The login name is unique within that company only.
+- login_name | TEXT | - | N | - | Login name.
+- enabled | BOOLEAN | - | N | - | Enabled.
+- mfa_enabled | BOOLEAN | - | N | - | Mfa enabled.
+
+T grants | master | IAM | Role assignments of a user, by branch and period.
+- user_id | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- role_code | TEXT | IDX | N | - | Role code.
+- valid_from | TIMESTAMPTZ | - | N | - | Valid from. UTC instant.
+- valid_until | TIMESTAMPTZ | - | Y | - | Valid until. UTC instant.
+
+T menu_items | master | MNU | Sellable food and drink items with English and Khmer names.
+- sku | TEXT | - | N | - | Sku.
+- category | TEXT | - | N | - | Category.
+- label_en | TEXT | - | N | - | Label en.
+- label_km | TEXT | - | N | - | Label km.
+- station_id | UUID | FK→stations; IDX | N | - | Reference to stations in this merchant.
+- active | BOOLEAN | - | N | - | Active.
+- category_sort | INTEGER | - | N | - | Category sort.
+- availability | JSONB | - | N | - | Availability.
+
+T variants | master | MNU | Sizes or versions of a menu item with their own price and recipe.
+- item_id | UUID | FK→menu_items; IDX | N | - | Reference to menu items in this merchant.
+- size_code | TEXT | IDX | N | - | Size code.
+- price | NUMERIC(18,4) | - | N | - | Price. In document currency.
+- currency | TEXT | - | N | - | Currency.
+- barcode | TEXT | - | Y | - | Barcode.
+- available | BOOLEAN | - | N | - | Available.
+
+T modifier_groups | master | MNU | Sets of choices offered for an item, with minimum and maximum selections.
+- item_id | UUID | FK→menu_items; IDX | N | - | Reference to menu items in this merchant.
+- group_name | TEXT | - | N | - | Group name.
+- min_choices | INTEGER | - | N | - | Min choices.
+- max_choices | INTEGER | - | N | - | Max choices.
+- sort_order | INTEGER | - | N | - | Sort order.
+
+T options | master | MNU | Single choices in a modifier group, with price and ingredient change.
+- group_id | UUID | FK→modifier_groups; IDX | N | - | Reference to modifier groups in this merchant.
+- option_code | TEXT | IDX | N | - | Option code.
+- price_delta | NUMERIC(18,4) | - | N | - | Price delta. In document currency.
+- ingredient_delta | JSONB | - | N | - | Ingredient delta.
+- active | BOOLEAN | - | N | - | Active.
+
+T price_books | master | PRC | Dated price lists by channel and branch.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- channel | TEXT | - | N | - | Channel.
+- currency | TEXT | - | N | - | Currency.
+- valid_from | TIMESTAMPTZ | - | N | - | Valid from. UTC instant.
+- valid_until | TIMESTAMPTZ | - | Y | - | Valid until. UTC instant.
+- priority | INTEGER | - | N | - | Priority.
+- prices | JSONB | - | N | - | Prices.
+
+T offers | master | PRC | Promotions with period, eligibility and stacking policy.
+- code | TEXT | - | N | - | Code.
+- starts_at | TIMESTAMPTZ | IDX | N | - | Starts at. UTC instant.
+- ends_at | TIMESTAMPTZ | IDX | N | - | Ends at. UTC instant.
+- eligibility | JSONB | - | N | - | Eligibility.
+- amount | NUMERIC(18,4) | - | N | - | Amount. In document currency.
+- stacking_code | TEXT | IDX | N | - | Stacking code.
+
+T charges | master | PRC | Service charge and tax rules by branch and effective date.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- charge_type | TEXT | - | N | - | Charge type.
+- basis | TEXT | - | N | - | Basis.
+- rate | NUMERIC(18,8) | - | N | - | Rate. Store exact rate at event time.
+- tax_mode | TEXT | - | N | - | Tax mode.
+
+T overrides | master | PRC | Approved exceptions to a line price or discount.
+- line_id | UUID | FK→order_lines; IDX | N | - | Reference to order lines in this merchant.
+- requested_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- approved_by | UUID | FK→users; IDX | Y | - | Reference to users in this merchant.
+- reason | TEXT | - | N | - | Reason.
+- amount | NUMERIC(18,4) | - | N | - | Amount. In document currency.
+
+T areas | master | FLR | Service areas of a branch, such as Main room or Terrace.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- name | TEXT | - | N | - | Name.
+- display_order | INTEGER | - | N | - | Display order.
+
+T dining_tables | master | FLR | Tables with capacity and area.
+- area_id | UUID | FK→areas; IDX | N | - | Reference to areas in this merchant.
+- label | TEXT | - | N | - | Label.
+- seats | INTEGER | - | N | - | Seats.
+- map_position | JSONB | - | N | - | Map position.
+
+T table_sessions | doc | FLR | One party's stay at a table, from seating to close.
+- table_id | UUID | FK→dining_tables; IDX | N | - | Reference to dining tables in this merchant.
+- server_id | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- guests | INTEGER | - | N | - | Guests.
+- opened_at | TIMESTAMPTZ | IDX | N | - | Opened at. UTC instant.
+- prior_session_id | UUID | FK→table_sessions; IDX | Y | - | Reference to table sessions in this merchant.
+
+T seat_allocations | master | FLR | Link between ordered items and seats for splitting.
+- session_id | UUID | FK→table_sessions; IDX | N | - | Reference to table sessions in this merchant.
+- line_id | UUID | FK→order_lines; IDX | N | - | Reference to order lines in this merchant.
+- seat_no | INTEGER | IDX | N | - | Seat no.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+
+T orders | doc | ORD | Guest requests with channel, revision and status.
+- terminal_id | UUID | FK→terminals; IDX | N | - | Reference to terminals in this merchant.
+- session_id | UUID | FK→table_sessions; IDX | Y | - | Reference to table sessions in this merchant.
+- channel | TEXT | - | N | - | Channel.
+- pickup_no | TEXT | IDX | Y | - | Pickup no.
+- business_date | DATE | - | N | - | Business date.
+- customer_id | UUID | FK→customers; IDX | Y | - | Reference to customers in this merchant.
+- order_version | INTEGER | - | N | - | Order version.
+- service_policy | TEXT | - | N | - | Service policy.
+- send_revision | INTEGER | - | N | - | Send revision.
+
+T order_lines | master | ORD | Ordered items with frozen price, route and recipe version.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- variant_id | UUID | FK→variants; IDX | N | - | Reference to variants in this merchant.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- unit_price | NUMERIC(18,4) | - | N | - | Unit price. In document currency.
+- recipe_id | UUID | FK→recipes; IDX | Y | - | Reference to recipes in this merchant.
+- note | TEXT | - | Y | - | Note.
+- revision | INTEGER | - | N | - | Revision.
+- option_snapshot | JSONB | - | N | - | Option snapshot.
+- route_snapshot | JSONB | - | N | - | Route snapshot.
+- billable_qty | NUMERIC(18,6) | - | N | - | Billable qty. Record source precision and unit.
+
+T line_options | master | ORD | Options chosen for an order line with frozen price.
+- line_id | UUID | FK→order_lines; IDX | N | - | Reference to order lines in this merchant.
+- option_id | UUID | FK→options; IDX | N | - | Reference to options in this merchant.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- price_delta | NUMERIC(18,4) | - | N | - | Price delta. In document currency.
+- preparation_text | TEXT | - | N | - | Preparation text.
+
+T handoffs | master | ORD | Delivery of finished items to the guest or courier.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- actor_id | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- handoff_type | TEXT | - | N | - | Handoff type.
+- confirmed_at | TIMESTAMPTZ | IDX | N | - | Confirmed at. UTC instant.
+- recipient_ref | TEXT | IDX | Y | - | Recipient ref.
+- item_refs | JSONB | - | N | - | Item refs.
+
+T stations | master | KDS | Preparation destinations such as Bar and Kitchen.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- name | TEXT | - | N | - | Name.
+- device_profile | TEXT | - | N | - | Device profile.
+- fallback_printer | TEXT | - | Y | - | Fallback printer.
+
+T tickets | doc | KDS | Work sent to one station for one order revision.
+- station_id | UUID | FK→stations; IDX | N | - | Reference to stations in this merchant.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- send_key | TEXT | - | N | - | Send key.
+- sent_at | TIMESTAMPTZ | IDX | N | - | Sent at. UTC instant.
+- acknowledged_at | TIMESTAMPTZ | IDX | Y | - | Acknowledged at. UTC instant.
+- started_at | TIMESTAMPTZ | IDX | Y | - | Started at. UTC instant.
+- ready_at | TIMESTAMPTZ | IDX | Y | - | Ready at. UTC instant.
+
+T ticket_items | master | KDS | Single preparation tasks with start and finish time.
+- ticket_id | UUID | FK→tickets; IDX | N | - | Reference to tickets in this merchant.
+- line_id | UUID | FK→order_lines; IDX | N | - | Reference to order lines in this merchant.
+- line_revision | INTEGER | - | N | - | Line revision.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- state_code | TEXT | IDX | N | - | State code.
+- attempt_key | TEXT | - | N | - | Attempt key.
+- started_at | TIMESTAMPTZ | IDX | Y | - | Started at. UTC instant.
+- ready_at | TIMESTAMPTZ | IDX | Y | - | Ready at. UTC instant.
+
+T remakes | master | KDS | Replacement preparations with reason and approver.
+- ticket_item_id | UUID | FK→ticket_items; IDX | N | - | Reference to ticket items in this merchant.
+- reason | TEXT | - | N | - | Reason.
+- approved_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- replacement_id | UUID | FK→ticket_items; IDX | Y | - | Reference to ticket items in this merchant.
+- requested_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+
+T checks | doc | BIL | Amounts to be paid for all or part of an order.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- currency | TEXT | - | N | - | Currency.
+- subtotal | NUMERIC(18,4) | - | N | - | Subtotal. In document currency.
+- discount | NUMERIC(18,4) | - | N | - | Discount. In document currency.
+- service | NUMERIC(18,4) | - | N | - | Service. In document currency.
+- tax | NUMERIC(18,4) | - | N | - | Tax. In document currency.
+- total | NUMERIC(18,4) | - | N | - | Total. In document currency.
+- parent_id | UUID | FK→checks; IDX | Y | - | Reference to checks in this merchant.
+- pricing_snapshot | JSONB | - | N | - | Pricing snapshot.
+
+T check_lines | master | BIL | Quantities and amounts allocated to a check.
+- check_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+- line_id | UUID | FK→order_lines; IDX | N | - | Reference to order lines in this merchant.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- net | NUMERIC(18,4) | - | N | - | Net. In document currency.
+- allocated_discount | NUMERIC(18,4) | - | N | - | Allocated discount. In document currency.
+
+T splits | master | BIL | Links between a parent check and its divided checks.
+- source_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+- target_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+- split_method | TEXT | - | N | - | Split method.
+- amount | NUMERIC(18,4) | - | N | - | Amount. In document currency.
+
+T receipts | master | BIL | Issued guest receipts with their permanent number.
+- check_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+- receipt_no | TEXT | IDX | N | - | Receipt no.
+- snapshot | JSONB | - | N | - | Snapshot.
+- locale | TEXT | - | N | - | Locale.
+- issued_at | TIMESTAMPTZ | IDX | N | - | Issued at. UTC instant.
+- template_version | INTEGER | - | N | - | Template version.
+
+T tenders | doc | PAY | Payments applied to a check by method and currency.
+- check_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+- shift_id | UUID | FK→shifts; IDX | N | - | Reference to shifts in this merchant.
+- method | TEXT | - | N | - | Method.
+- currency | TEXT | - | N | - | Currency.
+- received | NUMERIC(18,4) | - | N | - | Received. In document currency.
+- applied | NUMERIC(18,4) | - | N | - | Applied. In document currency.
+- change_amount | NUMERIC(18,4) | - | N | - | Change amount. In document currency.
+- operation_key | TEXT | - | N | - | Operation key.
+- fx_id | UUID | FK→fx_rates; IDX | Y | - | Reference to fx rates in this merchant.
+- provider_ref | TEXT | IDX | Y | - | Provider ref.
+
+T payment_events | ledger | PAY | Verified messages from a payment provider.
+- tender_id | UUID | FK→tenders; IDX | Y | - | Reference to tenders in this merchant.
+- provider_ref | TEXT | IDX | N | - | Provider ref.
+- event_key | TEXT | - | N | - | Event key.
+- amount | NUMERIC(18,4) | - | N | - | Amount. In document currency.
+- currency | TEXT | - | N | - | Currency.
+- outcome | TEXT | - | N | - | Outcome.
+- received_at | TIMESTAMPTZ | IDX | N | - | Received at. UTC instant.
+- resolution_code | TEXT | IDX | Y | - | Resolution code.
+
+T refunds | doc | PAY | Returns of captured money linked to the original tender.
+- tender_id | UUID | FK→tenders; IDX | N | - | Reference to tenders in this merchant.
+- requested_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- approved_by | UUID | FK→users; IDX | Y | - | Reference to users in this merchant.
+- amount | NUMERIC(18,4) | - | N | - | Amount. In document currency.
+- reason | TEXT | - | N | - | Reason.
+- operation_key | TEXT | - | N | - | Operation key.
+- provider_ref | TEXT | IDX | Y | - | Provider ref.
+- check_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+
+T fx_rates | master | PAY | Dated exchange rates used for a second currency.
+- from_currency | TEXT | - | N | - | From currency.
+- to_currency | TEXT | - | N | - | To currency.
+- rate | NUMERIC(18,8) | - | N | - | Rate. Store exact rate at event time.
+- effective_at | TIMESTAMPTZ | IDX | N | - | Effective at. UTC instant.
+
+T recipes | master | REC | Versioned ingredient requirements of a variant or batch.
+- variant_id | UUID | FK→variants; IDX | N | - | Reference to variants in this merchant.
+- revision | INTEGER | - | N | - | Revision.
+- servings | NUMERIC(18,6) | - | N | - | Servings. Record source precision and unit.
+- valid_from | TIMESTAMPTZ | - | N | - | Valid from. UTC instant.
+- yield_unit | TEXT | - | N | - | Yield unit.
+
+T components | master | REC | Ingredient quantities of a recipe.
+- recipe_id | UUID | FK→recipes; IDX | N | - | Reference to recipes in this merchant.
+- ingredient_id | UUID | FK→ingredients; IDX | N | - | Reference to ingredients in this merchant.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- unit_code | TEXT | IDX | N | - | Unit code.
+- loss_factor | NUMERIC(18,8) | - | N | - | Loss factor. Store exact rate at event time.
+
+T prep_batches | doc | REC | Production of a prepared item such as syrup.
+- recipe_id | UUID | FK→recipes; IDX | N | - | Reference to recipes in this merchant.
+- output_lot_id | UUID | FK→lots; IDX | Y | - | Reference to lots in this merchant.
+- planned_yield | NUMERIC(18,6) | - | N | - | Planned yield. Record source precision and unit.
+- actual_yield | NUMERIC(18,6) | - | N | - | Actual yield. Record source precision and unit.
+- total_cost | NUMERIC(18,6) | - | N | - | Total cost. Historical cost basis.
+
+T usage_events | ledger | REC | Ingredient use recorded at preparation start.
+- ticket_item_id | UUID | FK→ticket_items; IDX | Y | - | Reference to ticket items in this merchant.
+- batch_id | UUID | FK→prep_batches; IDX | Y | - | Reference to prep batches in this merchant.
+- ingredient_id | UUID | FK→ingredients; IDX | N | - | Reference to ingredients in this merchant.
+- lot_id | UUID | FK→lots; IDX | N | - | Reference to lots in this merchant.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- event_key | TEXT | - | N | - | Event key.
+- component_id | UUID | FK→components; IDX | Y | - | Reference to components in this merchant.
+- movement_id | UUID | FK→movements; IDX | N | - | Reference to movements in this merchant.
+
+T ingredients | master | INV | Stock items with base unit, pack size and reorder point.
+- sku | TEXT | - | N | - | Sku.
+- name | TEXT | - | N | - | Name.
+- base_unit | TEXT | - | N | - | Base unit.
+- reorder_level | NUMERIC(18,6) | - | N | - | Reorder level. Record source precision and unit.
+- average_cost | NUMERIC(18,6) | - | N | - | Average cost. Historical cost basis.
+- purchase_pack | NUMERIC(18,6) | - | N | - | Purchase pack. Record source precision and unit.
+
+T lots | master | INV | Received quantities with cost and expiry date.
+- ingredient_id | UUID | FK→ingredients; IDX | N | - | Reference to ingredients in this merchant.
+- location_id | UUID | FK→locations; IDX | N | - | Reference to locations in this merchant.
+- lot_code | TEXT | IDX | N | - | Lot code.
+- expiry | DATE | - | Y | - | Expiry.
+- received_at | TIMESTAMPTZ | IDX | N | - | Received at. UTC instant.
+- state_code | TEXT | IDX | N | - | State code.
+- unit_cost | NUMERIC(18,6) | - | N | - | Unit cost. Historical cost basis.
+- eligible_from | TIMESTAMPTZ | - | N | - | Eligible from. UTC instant.
+
+T movements | ledger | INV | Signed stock changes. The balance is their sum.
+- lot_id | UUID | FK→lots; IDX | N | - | Reference to lots in this merchant.
+- signed_qty | NUMERIC(18,6) | - | N | - | Signed qty. Record source precision and unit.
+- source_ref | TEXT | IDX | N | - | Source ref.
+- event_type | TEXT | - | N | - | Event type.
+- occurred_at | TIMESTAMPTZ | IDX | N | - | Occurred at. UTC instant.
+- reversal_id | UUID | FK→movements; IDX | Y | - | Reference to movements in this merchant.
+
+T locations | master | INV | Storage places of a branch.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- location_code | TEXT | IDX | N | - | Location code.
+- location_type | TEXT | - | N | - | Location type.
+
+T suppliers | master | PUR | Companies that supply ingredients.
+- supplier_code | TEXT | IDX | N | - | Supplier code.
+- name | TEXT | - | N | - | Name.
+- currency | TEXT | - | N | - | Currency.
+- approved | BOOLEAN | - | N | - | Approved.
+
+T purchase_orders | doc | PUR | Approved orders to a supplier.
+- supplier_id | UUID | FK→suppliers; IDX | N | - | Reference to suppliers in this merchant.
+- outlet_id | UUID | FK→outlets; IDX | N | - | Reference to outlets in this merchant.
+- expected_at | TIMESTAMPTZ | IDX | N | - | Expected at. UTC instant.
+- ordered_lines | JSONB | - | N | - | Ordered lines.
+- currency | TEXT | - | N | - | Currency.
+
+T goods_receipts | doc | PUR | Accepted deliveries that create lots.
+- purchase_id | UUID | FK→purchase_orders; IDX | N | - | Reference to purchase orders in this merchant.
+- supplier_ref | TEXT | IDX | N | - | Supplier ref.
+- accepted_lines | JSONB | - | N | - | Accepted lines.
+- total | NUMERIC(18,4) | - | N | - | Total. In document currency.
+
+T transfers | doc | PUR | Stock sent from one branch to another.
+- from_id | UUID | FK→locations; IDX | N | - | Reference to locations in this merchant.
+- to_id | UUID | FK→locations; IDX | N | - | Reference to locations in this merchant.
+- dispatched_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- received_by | UUID | FK→users; IDX | Y | - | Reference to users in this merchant.
+- lines | JSONB | - | N | - | Lines.
+- received_lines | JSONB | - | Y | - | Received lines.
+
+T waste | master | CNT | Recorded loss with reason and approver.
+- lot_id | UUID | FK→lots; IDX | N | - | Reference to lots in this merchant.
+- ticket_item_id | UUID | FK→ticket_items; IDX | Y | - | Reference to ticket items in this merchant.
+- quantity | NUMERIC(18,6) | - | N | - | Quantity. Record source precision and unit.
+- reason_code | TEXT | IDX | N | - | Reason code.
+- already_issued | BOOLEAN | - | N | - | Already issued.
+
+T counts | doc | CNT | Stock counts with a frozen starting balance.
+- location_id | UUID | FK→locations; IDX | N | - | Reference to locations in this merchant.
+- cutoff_at | TIMESTAMPTZ | IDX | N | - | Cutoff at. UTC instant.
+- counted_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- scope_code | TEXT | IDX | N | - | Scope code.
+
+T count_lines | master | CNT | Counted quantity for one ingredient and lot.
+- count_id | UUID | FK→counts; IDX | N | - | Reference to counts in this merchant.
+- ingredient_id | UUID | FK→ingredients; IDX | N | - | Reference to ingredients in this merchant.
+- counted_qty | NUMERIC(18,6) | - | N | - | Counted qty. Record source precision and unit.
+- expected_qty | NUMERIC(18,6) | - | N | - | Expected qty. Record source precision and unit.
+- pass_no | INTEGER | IDX | N | - | Pass no.
+- observer_id | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+
+T adjustments | doc | CNT | Approved corrections resulting from a count.
+- line_id | UUID | FK→count_lines; IDX | N | - | Reference to count lines in this merchant.
+- requested_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- approved_by | UUID | FK→users; IDX | Y | - | Reference to users in this merchant.
+- delta | NUMERIC(18,6) | - | N | - | Delta. Record source precision and unit.
+- reason_code | TEXT | IDX | N | - | Reason code.
+- movement_ref | TEXT | IDX | Y | - | Movement ref.
+
+T customers | master | CRM | Guests who agreed to a customer record.
+- customer_no | TEXT | IDX | N | - | Customer no.
+- name | TEXT | - | N | - | Name.
+- phone | TEXT | - | Y | - | Phone.
+- locale | TEXT | - | N | - | Locale.
+- merged_to | UUID | FK→customers; IDX | Y | - | Reference to customers in this merchant.
+
+T loyalty_rules | master | CRM | Versioned rules for earning and using points.
+- points_per_unit | NUMERIC(18,8) | - | N | - | Points per unit. Store exact rate at event time.
+- minimum_spend | NUMERIC(18,4) | - | N | - | Minimum spend. In document currency.
+- version | INTEGER | - | N | - | Version.
+- effective_at | TIMESTAMPTZ | IDX | N | - | Effective at. UTC instant.
+
+T point_events | ledger | CRM | Signed changes of loyalty points.
+- customer_id | UUID | FK→customers; IDX | N | - | Reference to customers in this merchant.
+- check_id | UUID | FK→checks; IDX | N | - | Reference to checks in this merchant.
+- points | INTEGER | - | N | - | Points.
+- event_type | TEXT | - | N | - | Event type.
+- event_key | TEXT | - | N | - | Event key.
+- rule_id | UUID | FK→loyalty_rules; IDX | N | - | Reference to loyalty rules in this merchant.
+
+T consents | master | CRM | Contact permissions by purpose.
+- customer_id | UUID | FK→customers; IDX | N | - | Reference to customers in this merchant.
+- purpose | TEXT | - | N | - | Purpose.
+- channel | TEXT | - | N | - | Channel.
+- allowed | BOOLEAN | - | N | - | Allowed.
+- changed_at | TIMESTAMPTZ | IDX | N | - | Changed at. UTC instant.
+- recorded_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+
+T channel_orders | master | DLV | Orders received from a delivery partner.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- partner_code | TEXT | IDX | N | - | Partner code.
+- external_ref | TEXT | IDX | N | - | External ref.
+- promised_at | TIMESTAMPTZ | IDX | N | - | Promised at. UTC instant.
+
+T pickup_queue | master | DLV | Public pickup codes and collection state.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- public_code | TEXT | IDX | N | - | Public code.
+- ready_at | TIMESTAMPTZ | IDX | Y | - | Ready at. UTC instant.
+- collected_at | TIMESTAMPTZ | IDX | Y | - | Collected at. UTC instant.
+
+T dispatches | doc | DLV | Handover of an order to a courier.
+- order_id | UUID | FK→orders; IDX | N | - | Reference to orders in this merchant.
+- courier_ref | TEXT | IDX | N | - | Courier ref.
+- delivery_address | TEXT | - | N | - | Delivery address.
+- promised_at | TIMESTAMPTZ | IDX | N | - | Promised at. UTC instant.
+- proof_ref | TEXT | IDX | Y | - | Proof ref.
+
+T partner_settlements | master | DLV | Expected and received partner payments.
+- channel_order_id | UUID | FK→channel_orders; IDX | N | - | Reference to channel orders in this merchant.
+- gross | NUMERIC(18,4) | - | N | - | Gross. In document currency.
+- fee | NUMERIC(18,4) | - | N | - | Fee. In document currency.
+- net | NUMERIC(18,4) | - | N | - | Net. In document currency.
+- currency | TEXT | - | N | - | Currency.
+- received | NUMERIC(18,4) | - | Y | - | Received. In document currency.
+
+T shifts | doc | FIN | Cash drawer sessions by terminal and currency.
+- terminal_id | UUID | FK→terminals; IDX | N | - | Reference to terminals in this merchant.
+- cashier_id | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- opened_at | TIMESTAMPTZ | IDX | N | - | Opened at. UTC instant.
+- currency | TEXT | - | N | - | Currency.
+- float_amount | NUMERIC(18,4) | - | N | - | Float amount. In document currency.
+- business_date | DATE | - | N | - | Business date.
+
+T cash_entries | ledger | FIN | Signed cash movements in a shift.
+- shift_id | UUID | FK→shifts; IDX | N | - | Reference to shifts in this merchant.
+- tender_id | UUID | FK→tenders; IDX | Y | - | Reference to tenders in this merchant.
+- signed_amount | NUMERIC(18,4) | - | N | - | Signed amount. In document currency.
+- reason_code | TEXT | IDX | N | - | Reason code.
+- event_ref | TEXT | IDX | N | - | Event ref.
+
+T closings | master | FIN | Counted cash, expected cash and difference.
+- shift_id | UUID | FK→shifts; IDX | N | - | Reference to shifts in this merchant.
+- expected | NUMERIC(18,4) | - | N | - | Expected. In document currency.
+- counted | NUMERIC(18,4) | - | N | - | Counted. In document currency.
+- difference | NUMERIC(18,4) | - | N | - | Difference. In document currency.
+- reviewed_by | UUID | FK→users; IDX | Y | - | Reference to users in this merchant.
+
+T journals | ledger | FIN | Accounting export entries.
+- event_ref | TEXT | IDX | N | - | Event ref.
+- account_code | TEXT | IDX | N | - | Account code.
+- debit | NUMERIC(18,4) | - | N | - | Debit. In document currency.
+- credit | NUMERIC(18,4) | - | N | - | Credit. In document currency.
+- currency | TEXT | - | N | - | Currency.
+- posting_date | DATE | - | N | - | Posting date.
+
+T report_runs | master | RPT | Saved report requests with filters and cutoff.
+- requested_by | UUID | FK→users; IDX | N | - | Reference to users in this merchant.
+- report_code | TEXT | IDX | N | - | Report code.
+- filters | JSONB | - | N | - | Filters.
+- cutoff_at | TIMESTAMPTZ | IDX | N | - | Cutoff at. UTC instant.
+
+T audit_events | ledger | RPT | Append-only record of sensitive actions inside one company.
+- actor_ref | TEXT | IDX | N | - | Actor ref.
+- action_code | TEXT | IDX | N | - | Action code.
+- source_ref | TEXT | IDX | N | - | Source ref.
+- occurred_at | TIMESTAMPTZ | IDX | N | - | Occurred at. UTC instant.
+- before_after | JSONB | - | N | - | Before after.
+
+T imports | doc | RPT | Uploaded data files with checking and commit status.
+- source_digest | TEXT | - | N | - | Source digest.
+- batch_type | TEXT | - | N | - | Batch type.
+- row_count | INTEGER | - | N | - | Row count.
+- errors | INTEGER | - | N | - | Errors.
+
+T device_jobs | master | RPT | Print, display and drawer jobs for paired devices.
+- terminal_id | UUID | FK→terminals; IDX | Y | - | Reference to terminals in this merchant.
+- station_id | UUID | FK→stations; IDX | Y | - | Reference to stations in this merchant.
+- source_ref | TEXT | IDX | N | - | Source ref.
+- job_type | TEXT | - | N | - | Job type.
+- operation_key | TEXT | - | N | - | Operation key.
+- outcome | TEXT | - | N | - | Outcome.
+- attempt_count | INTEGER | - | N | - | Attempt count.
+- acknowledged_at | TIMESTAMPTZ | IDX | Y | - | Acknowledged at. UTC instant.
+
+T tenants | global | TEN | One row per client company (workspace). Holds identity, lifecycle status and locale defaults. No other table may default to another company's profile.
+- code | VARCHAR(32) | UQ | N | — | Immutable short code, for example BKKCOFFEE.
+- legal_name | VARCHAR(200) | — | N | — | Registered company name entered during onboarding.
+- display_name_km | VARCHAR(200) | — | Y | — | Khmer display name.
+- tax_id | VARCHAR(64) | — | Y | NULL | Client tax number. Never pre-filled with a vendor value.
+- status | VARCHAR(20) | IDX | N | provisioning | CHECK per Appendix H.
+- default_zone | VARCHAR(64) | — | N | Asia/Phnom_Penh | IANA zone for new outlets.
+- base_currency | CHAR(3) | FK→currencies | N | USD | Default reporting currency.
+- deployment_mode | VARCHAR(16) | — | N | shared | CHECK shared or dedicated.
+- status_effective_at | TIMESTAMPTZ | — | N | now() | Instant at which the current status took effect.
+
+T currencies | global | TEN | Reference list of supported currencies and their minor units.
+- code | CHAR(3) | PK | N | — | USD or KHR in the first release.
+- minor_units | SMALLINT | — | N | — | 2 for USD and 0 for KHR.
+
+T tenant_domains | master | TEN | Workspace addresses that resolve a request to one tenant before sign-in.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Owning tenant.
+- hostname | VARCHAR(253) | UQ (global) | N | — | Lower-case host, for example bkkcoffee.pos.example.
+- domain_type | VARCHAR(16) | — | N | subdomain | CHECK subdomain or custom.
+- verified_at | TIMESTAMPTZ | — | Y | NULL | A custom host serves traffic only after DNS verification.
+- is_primary | BOOLEAN | UQ partial | N | false | One primary host per tenant.
+
+T signup_requests | doc | TEN | Request for a new workspace, before a tenant exists. The standard tenant_id stays null until provisioning.
+- tenant_id | UUID | FK→tenants; IDX | Y | NULL | Set when provisioning creates the tenant.
+- company_name | VARCHAR(200) | — | N | — | Requested company name.
+- requested_slug | VARCHAR(40) | IDX | N | — | Requested workspace address, 3 to 40 lower-case letters, digits or hyphens.
+- contact_email | VARCHAR(254) | IDX | N | — | Address to be confirmed.
+- plan_id | UUID | FK→plans | N | — | Plan chosen at sign-up.
+- confirm_token_hash | VARCHAR(64) | UQ | Y | NULL | SHA-256 hash of the single-use confirmation token.
+- terms_version | VARCHAR(16) | — | N | — | Accepted terms version.
+- terms_accepted_at | TIMESTAMPTZ | — | N | — | Acceptance instant.
+
+T provisioning_runs | doc | TEN | Repeatable job that creates a workspace and its starting records.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Tenant being created.
+- operation_key | VARCHAR(64) | UQ | N | — | Replays resume the same run.
+- current_step | VARCHAR(40) | — | N | tenant | tenant, roles, outlet, terminal, owner, subscription or finish.
+- template_code | VARCHAR(32) | — | N | blank | Starter menu template chosen by the client.
+- attempt_count | INTEGER | — | N | 0 | Number of attempts.
+- last_error_code | VARCHAR(40) | — | Y | NULL | Safe error code of the last failure.
+
+T onboarding_tasks | master | TEN | Go-live checklist shown to the tenant owner.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Owning tenant.
+- task_code | VARCHAR(40) | UQ with tenant | N | — | company_profile, first_menu, pair_terminal, test_order or first_close.
+- is_mandatory | BOOLEAN | — | N | true | Mandatory tasks block the go-live mark.
+- completed_at | TIMESTAMPTZ | — | Y | NULL | Completion instant.
+- completed_by | UUID | FK→users | Y | NULL | User who completed the task.
+
+T lifecycle_events | ledger | TEN | Append-only history of tenant status changes.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Affected tenant.
+- from_status | VARCHAR(20) | — | Y | NULL | Previous status.
+- to_status | VARCHAR(20) | — | N | — | New status.
+- reason_code | VARCHAR(40) | — | N | — | payment, client_request, abuse, trial_end or support.
+- platform_user_id | UUID | FK→platform_users | Y | NULL | Platform actor. Null for a scheduled job.
+- effective_at | TIMESTAMPTZ | — | N | — | Instant at which the change applies.
+
+T plans | global | PLN | Versioned commercial plan offered to clients.
+- code | VARCHAR(24) | UQ with version | N | — | STARTER, GROWTH or ENTERPRISE.
+- version | INTEGER | UQ with code | N | 1 | A published version never changes.
+- monthly_price | NUMERIC(12,2) | — | N | — | Monthly price before tax.
+- annual_price | NUMERIC(12,2) | — | N | — | Annual price before tax.
+- currency | CHAR(3) | FK→currencies | N | USD | Price currency.
+- included_outlets | INTEGER | — | N | 1 | Outlets covered by the base price.
+- extra_outlet_price | NUMERIC(12,2) | — | N | 0 | Monthly price of each additional outlet.
+- published_at | TIMESTAMPTZ | — | Y | NULL | Null while in draft.
+- retired_at | TIMESTAMPTZ | — | Y | NULL | A retired plan accepts no new subscribers.
+
+T plan_features | global | PLN | Limit or feature switch attached to a plan version.
+- plan_id | UUID | FK→plans; IDX | N | — | Plan version.
+- feature_code | VARCHAR(48) | UQ with plan | N | — | For example max_outlets, max_terminals, module.CRM or offline_mode.
+- limit_value | INTEGER | — | Y | NULL | Numeric limit. Null means unlimited.
+- is_enabled | BOOLEAN | — | N | true | Switch for a feature without a number.
+
+T addons | global | PLN | Optional extra sold on top of a plan.
+- code | VARCHAR(32) | UQ | N | — | For example EXTRA_TERMINAL.
+- monthly_price | NUMERIC(12,2) | — | N | — | Monthly price before tax.
+- currency | CHAR(3) | FK→currencies | N | USD | Price currency.
+- feature_code | VARCHAR(48) | — | N | — | Entitlement raised by the add-on.
+- quantity_step | INTEGER | — | N | 1 | Units added per purchase.
+
+T entitlement_overrides | master | PLN | Approved, time-limited exception to a plan limit for one tenant.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Tenant receiving the exception.
+- feature_code | VARCHAR(48) | IDX | N | — | Overridden entitlement.
+- limit_value | INTEGER | — | Y | NULL | Replacement limit.
+- expires_at | TIMESTAMPTZ | — | N | — | An exception always ends.
+- approved_by | UUID | FK→platform_users | Y | NULL | Second platform user.
+- reason | VARCHAR(300) | — | N | — | Business reason.
+
+T usage_counters | master | PLN | Current use of each limited resource, updated in the same transaction as the resource.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Measured tenant.
+- feature_code | VARCHAR(48) | UQ with tenant and period | N | — | Measured entitlement.
+- period_start | DATE | — | N | — | First day of the billing period.
+- used_value | INTEGER | CHECK ≥ 0 | N | 0 | Current use.
+- peak_value | INTEGER | — | N | 0 | Highest use in the period.
+
+T subscriptions | doc | SUB | Commercial agreement between the platform and one tenant.
+- tenant_id | UUID | FK→tenants; UQ partial | N | — | One live subscription per tenant.
+- plan_id | UUID | FK→plans | N | — | Subscribed plan version.
+- billing_cycle | VARCHAR(8) | — | N | monthly | CHECK monthly or annual.
+- outlet_quantity | INTEGER | CHECK ≥ 1 | N | 1 | Billed outlets.
+- trial_ends_at | TIMESTAMPTZ | — | Y | NULL | End of trial.
+- period_start | DATE | — | N | — | Start of the current period.
+- period_end | DATE | IDX | N | — | Exclusive end of the current period.
+- pending_plan_id | UUID | FK→plans | Y | NULL | Downgrade that applies at period end.
+
+T subscription_addons | master | SUB | Add-ons attached to a subscription.
+- subscription_id | UUID | FK→subscriptions; IDX | N | — | Parent subscription.
+- addon_id | UUID | FK→addons | N | — | Purchased add-on.
+- quantity | INTEGER | CHECK ≥ 1 | N | 1 | Purchased steps.
+- ends_on | DATE | — | Y | NULL | Removal date.
+
+T billing_profiles | master | SUB | Client details printed on platform invoices.
+- tenant_id | UUID | FK→tenants; UQ | N | — | Billed tenant.
+- billing_name | VARCHAR(200) | — | N | — | Name on the invoice.
+- billing_email | VARCHAR(254) | — | N | — | Invoice recipient.
+- tax_id | VARCHAR(64) | — | Y | NULL | Client tax number.
+- preferred_method | VARCHAR(16) | — | N | bank_transfer | bank_transfer, khqr or card.
+- provider_customer_ref | VARCHAR(120) | — | Y | NULL | Token issued by the hosted payment provider. No card data is stored.
+
+T platform_invoices | doc | SUB | Invoice from the platform operator to a client. Separate from guest receipts.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Billed tenant.
+- subscription_id | UUID | FK→subscriptions; IDX | N | — | Source subscription.
+- period_start | DATE | UQ with subscription and type | N | — | First billed day.
+- period_end | DATE | — | N | — | Exclusive end of the billed period.
+- invoice_type | VARCHAR(12) | — | N | renewal | renewal, change or manual.
+- subtotal | NUMERIC(12,2) | — | N | 0 | Sum of lines before tax.
+- tax_rate | NUMERIC(6,4) | — | N | — | Rate in force at issue.
+- tax_amount | NUMERIC(12,2) | — | N | 0 | Calculated tax.
+- total | NUMERIC(12,2) | — | N | 0 | Subtotal plus tax.
+- amount_paid | NUMERIC(12,2) | — | N | 0 | Confirmed payments and applied credits.
+- due_on | DATE | IDX | Y | NULL | Set at issue.
+
+T platform_invoice_lines | line | SUB | Charge or credit line of a platform invoice.
+- description | VARCHAR(200) | — | N | — | Printed line text.
+- quantity | NUMERIC(12,4) | — | N | 1 | Billed units.
+- unit_price | NUMERIC(12,2) | — | N | — | Price per unit.
+- line_total | NUMERIC(12,2) | — | N | — | Signed amount. Negative for an unused-time credit.
+
+T platform_payments | doc | SUB | Money received from a client against platform invoices.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Paying tenant.
+- invoice_id | UUID | FK→platform_invoices; IDX | N | — | Settled invoice.
+- method | VARCHAR(16) | — | N | — | bank_transfer, khqr or card.
+- amount | NUMERIC(12,2) | CHECK > 0 | N | — | Received amount in invoice currency.
+- provider_event_key | VARCHAR(120) | UQ | Y | NULL | Unique provider event for replay protection.
+- evidence_ref | VARCHAR(300) | — | Y | NULL | Private object key of the transfer slip.
+- confirmed_by | UUID | FK→platform_users | Y | NULL | Billing officer. Null for a verified provider event.
+
+T credit_notes | doc | SUB | Reduction of an issued platform invoice.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Credited tenant.
+- invoice_id | UUID | FK→platform_invoices; IDX | N | — | Source invoice.
+- reason_code | VARCHAR(32) | — | N | — | service_credit, billing_error or goodwill.
+- net_amount | NUMERIC(12,2) | — | N | — | Credit before tax.
+- tax_amount | NUMERIC(12,2) | — | N | — | Reversed tax.
+- approved_by | UUID | FK→platform_users | Y | NULL | Approver, different from the requester.
+
+T dunning_events | ledger | SUB | Append-only record of each reminder and status step for an unpaid invoice.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Affected tenant.
+- invoice_id | UUID | FK→platform_invoices; IDX | N | — | Overdue invoice.
+- step_code | VARCHAR(20) | UQ with invoice | N | — | remind_1, remind_3, remind_7, restrict, suspend or close.
+- days_overdue | INTEGER | — | N | — | Whole days after the due date.
+- delivery_status | VARCHAR(16) | — | N | queued | Message delivery result.
+
+T auth_sessions | master | AUT | Signed-in session bound to one tenant and one realm.
+- user_id | UUID | FK→users; IDX | N | — | Signed-in staff user.
+- refresh_hash | VARCHAR(64) | UQ | N | — | SHA-256 hash of the rotating refresh token.
+- family_id | UUID | IDX | N | — | Reuse of an old token revokes the family.
+- terminal_id | UUID | FK→terminals | Y | NULL | Register when the session is on a paired device.
+- mfa_verified_at | TIMESTAMPTZ | — | Y | NULL | Second-factor instant.
+- expires_at | TIMESTAMPTZ | IDX | N | — | Absolute expiry.
+- revoked_at | TIMESTAMPTZ | — | Y | NULL | Revocation instant.
+
+T mfa_factors | master | AUT | Second factor enrolled by a user.
+- user_id | UUID | FK→users; IDX | N | — | Owner of the factor.
+- factor_type | VARCHAR(16) | — | N | totp | totp or recovery_code.
+- secret_ciphertext | TEXT | — | N | — | Encrypted with a key held outside the database.
+- verified_at | TIMESTAMPTZ | — | Y | NULL | Null until the first valid code.
+
+T password_resets | master | AUT | Single-use reset token for one user in one workspace.
+- user_id | UUID | FK→users; IDX | N | — | Target user.
+- token_hash | VARCHAR(64) | UQ | N | — | SHA-256 hash.
+- expires_at | TIMESTAMPTZ | — | N | — | Thirty minutes after issue.
+- used_at | TIMESTAMPTZ | — | Y | NULL | Second use is refused.
+
+T staff_invitations | master | AUT | Invitation for a person to join one workspace.
+- email | VARCHAR(254) | UQ partial with tenant | N | — | One open invitation per address and tenant.
+- role_code | VARCHAR(16) | — | N | — | Tenant role to grant. Platform roles are refused.
+- outlet_id | UUID | FK→outlets | Y | NULL | Outlet scope of the grant.
+- token_hash | VARCHAR(64) | UQ | N | — | SHA-256 hash.
+- expires_at | TIMESTAMPTZ | — | N | — | Seven days after issue.
+- accepted_user_id | UUID | FK→users | Y | NULL | User created or linked on acceptance.
+
+T identity_providers | config | AUT | Enterprise single sign-on connection of one tenant.
+- protocol | VARCHAR(8) | — | N | oidc | OpenID Connect in the first release.
+- issuer_url | VARCHAR(300) | — | N | — | HTTPS issuer.
+- client_ref | VARCHAR(200) | — | N | — | Client identifier.
+- secret_alias | VARCHAR(120) | — | N | — | Reference to the secret store.
+- allowed_domain | VARCHAR(253) | — | N | — | Verified e-mail domain.
+- is_enabled | BOOLEAN | — | N | false | Enabled only after a successful test.
+
+T access_policies | config | AUT | Tenant security settings that may tighten, never weaken, the platform minimum.
+- password_min_length | SMALLINT | CHECK ≥ 12 | N | 12 | Minimum length.
+- mfa_required_roles | JSONB | — | N | ["OWN","ADM","FIN"] | Roles that need a second factor.
+- idle_lock_minutes | SMALLINT | CHECK 1–30 | N | 10 | Register lock time.
+- session_hours | SMALLINT | CHECK 1–24 | N | 12 | Absolute session length.
+
+T sign_in_events | ledger | AUT | Append-only record of sign-in attempts within a resolved workspace.
+- user_id | UUID | FK→users; IDX | Y | NULL | Null when the login name is unknown in this workspace.
+- login_name_hash | VARCHAR(64) | IDX | N | — | Hash of the attempted name.
+- outcome | VARCHAR(24) | — | N | — | success, bad_credentials, locked, mfa_failed or tenant_suspended.
+- ip_address | INET | — | N | — | Client address.
+
+T platform_users | global | PAD | Member of the platform operator's own team. Never a row in users.
+- email | VARCHAR(254) | UQ | N | — | Sign-in name in the platform realm.
+- full_name | VARCHAR(160) | — | N | — | Name shown in audit records.
+- role_code | VARCHAR(8) | — | N | — | PADM, PSUP, PFIN or POPS.
+- mfa_enrolled_at | TIMESTAMPTZ | — | Y | NULL | Access is refused until enrolment.
+- is_active | BOOLEAN | — | N | true | Inactive users have no sessions.
+
+T support_grants | doc | PAD | Client-approved, time-limited permission for a support agent to view one workspace.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Workspace to be viewed.
+- ticket_id | UUID | FK→support_tickets | N | — | Reason for access.
+- platform_user_id | UUID | FK→platform_users; IDX | N | — | Named agent. Grants are not shared.
+- approved_by_user_id | UUID | FK→users | Y | NULL | Tenant owner or administrator who approved.
+- access_level | VARCHAR(12) | — | N | read_only | CHECK read_only. Write access is out of scope.
+- starts_at | TIMESTAMPTZ | — | Y | NULL | First use.
+- expires_at | TIMESTAMPTZ | IDX | Y | NULL | At most four hours after approval.
+
+T support_tickets | doc | PAD | Client request for help.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Requesting tenant.
+- requester_id | UUID | FK→users | N | — | Requesting user.
+- assigned_to | UUID | FK→platform_users | Y | NULL | Responsible agent.
+- severity | VARCHAR(8) | IDX | N | normal | critical, high, normal or low.
+- subject | VARCHAR(200) | — | N | — | Short summary.
+- first_response_due_at | TIMESTAMPTZ | IDX | N | — | Calculated from severity and plan.
+- resolved_at | TIMESTAMPTZ | — | Y | NULL | Resolution instant.
+
+T announcements | global | PAD | Notice shown in client workspaces.
+- title_en | VARCHAR(160) | — | N | — | English title.
+- title_km | VARCHAR(160) | — | N | — | Khmer title.
+- audience | JSONB | — | N | {"all":true} | Plans or tenants that see the notice.
+- starts_at | TIMESTAMPTZ | — | N | — | First display.
+- ends_at | TIMESTAMPTZ | — | N | — | Last display.
+
+T feature_flags | global | PAD | Gradual release switch.
+- code | VARCHAR(48) | UQ | N | — | Flag name used by the application.
+- rollout_percent | SMALLINT | CHECK 0–100 | N | 0 | Share of tenants, chosen by a stable hash.
+- tenant_allowlist | JSONB | — | N | [] | Pilot tenants.
+- removal_due_on | DATE | — | N | — | Date by which the flag must be deleted.
+
+T incidents | doc | PAD | Platform incident shown on the public status page. The standard tenant_id is null.
+- severity | VARCHAR(8) | — | N | — | critical, major or minor.
+- component | VARCHAR(40) | IDX | N | — | ordering, payments, kitchen, reporting or sign_in.
+- public_message_en | TEXT | — | N | — | Published English text.
+- public_message_km | TEXT | — | N | — | Published Khmer text.
+- started_at | TIMESTAMPTZ | — | N | — | Start of impact.
+- resolved_at | TIMESTAMPTZ | — | Y | NULL | End of impact.
+
+T tenant_health | global | PAD | Hourly health snapshot per tenant without guest or sales detail.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Measured tenant.
+- measured_at | TIMESTAMPTZ | UQ with tenant | N | — | Snapshot hour.
+- active_terminals | INTEGER | — | N | 0 | Terminals seen in the last hour.
+- error_rate | NUMERIC(6,4) | — | N | 0 | Failed requests divided by all requests.
+- unsynced_batches | INTEGER | — | N | 0 | Offline batches not yet applied.
+- last_order_at | TIMESTAMPTZ | — | Y | NULL | Last accepted order.
+
+T platform_audit_events | global | PAD | Append-only audit trail of control-plane actions.
+- platform_user_id | UUID | FK→platform_users; IDX | Y | NULL | Actor. Null for a job.
+- tenant_id | UUID | FK→tenants; IDX | Y | NULL | Affected tenant when applicable.
+- action_code | VARCHAR(64) | IDX | N | — | For example TENANT_SUSPENDED.
+- detail | JSONB | — | N | {} | Changed values with secrets removed.
+- previous_hash | VARCHAR(64) | — | N | — | Hash chain for tamper evidence.
+
+T offline_policies | config | OFF | Limits for trading while an outlet cannot reach the platform.
+- outlet_id | UUID | FK→outlets; UQ | N | — | Governed outlet.
+- is_enabled | BOOLEAN | — | N | false | Off until the owner accepts the risk note.
+- max_offline_hours | SMALLINT | CHECK 1–24 | N | 8 | Maximum continuous offline time.
+- max_offline_cash | NUMERIC(12,2) | — | N | 500.00 | Cash ceiling per terminal in base currency.
+- receipt_block_size | INTEGER | CHECK 50–1000 | N | 200 | Receipt numbers reserved per lease.
+
+T offline_leases | master | OFF | Signed permission for one terminal to trade offline.
+- terminal_id | UUID | FK→terminals; IDX | N | — | Leased terminal.
+- shift_id | UUID | FK→shifts | N | — | Open shift that receives the cash.
+- receipt_from | INTEGER | — | N | — | First reserved number.
+- receipt_to | INTEGER | — | N | — | Last reserved number.
+- snapshot_version | VARCHAR(64) | — | N | — | Menu, price, tax and offer snapshot.
+- expires_at | TIMESTAMPTZ | IDX | N | — | Policy limit after the last renewal.
+- revoked_at | TIMESTAMPTZ | — | Y | NULL | Early end.
+
+T offline_batches | doc | OFF | Ordered set of offline events uploaded by one terminal.
+- lease_id | UUID | FK→offline_leases; IDX | N | — | Lease under which the events were made.
+- terminal_id | UUID | FK→terminals; IDX | N | — | Source terminal.
+- first_sequence | BIGINT | UQ with lease | N | — | First device sequence.
+- last_sequence | BIGINT | — | N | — | Last device sequence.
+- event_count | INTEGER | — | N | — | Declared number of events.
+- cash_total | NUMERIC(12,2) | — | N | — | Declared cash total.
+- payload_hash | VARCHAR(64) | — | N | — | SHA-256 of the uploaded payload.
+
+T offline_events | ledger | OFF | One sale or stock event recorded offline.
+- batch_id | UUID | FK→offline_batches; IDX | N | — | Upload batch.
+- device_sequence | BIGINT | UQ with terminal | N | — | Monotonic sequence of the device.
+- terminal_id | UUID | FK→terminals; IDX | N | — | Source terminal.
+- event_type | VARCHAR(24) | — | N | — | order, cash_tender, receipt or preparation.
+- occurred_at | TIMESTAMPTZ | — | N | — | Device time corrected by the last known server offset.
+- receipt_id | UUID | FK→receipts | Y | NULL | Receipt created on the server.
+
+T sync_conflicts | doc | OFF | Difference that needs a human decision after synchronization.
+- batch_id | UUID | FK→offline_batches; IDX | N | — | Source batch.
+- event_id | UUID | FK→offline_events | N | — | Source event.
+- conflict_type | VARCHAR(24) | — | N | — | negative_stock, closed_table, price_changed or cash_over_limit.
+- resolution_code | VARCHAR(24) | — | Y | NULL | accept_sale, stock_recount or linked_adjustment.
+- resolved_by | UUID | FK→users | Y | NULL | Deciding supervisor.
+
+T data_exports | doc | DGV | Complete, portable copy of one tenant's data.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Exported tenant.
+- requested_by | UUID | FK→users | N | — | Tenant owner.
+- format | VARCHAR(8) | — | N | csv_zip | CSV files, a manifest and stored documents.
+- object_key | VARCHAR(300) | — | Y | NULL | Private file location under the tenant prefix.
+- sha256 | VARCHAR(64) | — | Y | NULL | File checksum.
+- expires_at | TIMESTAMPTZ | — | Y | NULL | Seven days after completion.
+
+T erasure_requests | doc | DGV | Request to delete a closed tenant's data or one guest's personal data.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Affected tenant.
+- scope | VARCHAR(12) | — | N | — | tenant or customer.
+- customer_id | UUID | FK→customers | Y | NULL | Required for customer scope.
+- execute_after | DATE | IDX | Y | NULL | End of the waiting period.
+- certificate_key | VARCHAR(300) | — | Y | NULL | Deletion certificate with row counts per table.
+
+T restore_requests | doc | DGV | Recovery of one tenant to a point in time without changing other tenants.
+- tenant_id | UUID | FK→tenants; IDX | N | — | Restored tenant.
+- target_time | TIMESTAMPTZ | — | N | — | Requested recovery point.
+- requested_by | UUID | FK→platform_users | N | — | Requesting operator.
+- approved_by | UUID | FK→platform_users | Y | NULL | Second operator.
+- row_count_check | JSONB | — | Y | NULL | Row counts of source and restored data.
+- other_tenant_changes | INTEGER | CHECK = 0 at release | Y | NULL | Changed rows of other tenants. Must be zero.
+
+T retention_policies | config | DGV | Retention period per record class.
+- record_class | VARCHAR(32) | UQ with tenant | N | — | financial, customer, sign_in, audit or offline_payload.
+- keep_months | INTEGER | — | N | — | Retention period.
+- legal_hold | BOOLEAN | — | N | false | Stops deletion while true.
+
+T api_keys | master | DEV | Credential for a client's own integration.
+- name | VARCHAR(80) | — | N | — | Label.
+- key_prefix | VARCHAR(12) | UQ | N | — | Visible prefix for identification.
+- secret_hash | VARCHAR(128) | — | N | — | Hash. The secret is shown once.
+- scopes | JSONB | — | N | [] | Permission codes, limited to the creator's own.
+- expires_at | TIMESTAMPTZ | — | N | — | At most twelve months.
+- revoked_at | TIMESTAMPTZ | — | Y | NULL | Revocation instant.
+
+T webhook_endpoints | config | DEV | Client address that receives event notifications.
+- api_key_id | UUID | FK→api_keys | Y | NULL | Related integration.
+- url | VARCHAR(500) | — | N | — | HTTPS address. Private network ranges are refused.
+- event_types | JSONB | — | N | [] | Subscribed events.
+- signing_secret_alias | VARCHAR(120) | — | N | — | Secret-store reference.
+- is_enabled | BOOLEAN | — | N | true | Disabled after repeated failure.
+
+T webhook_deliveries | ledger | DEV | One attempt series for one event and endpoint.
+- endpoint_id | UUID | FK→webhook_endpoints; IDX | N | — | Target.
+- event_id | UUID | UQ with endpoint | N | — | Stable event identity for the receiver.
+- attempt_count | SMALLINT | — | N | 0 | Attempts made.
+- last_status_code | INTEGER | — | Y | NULL | Last HTTP result.
+- next_attempt_at | TIMESTAMPTZ | IDX | Y | NULL | Next try. Null when finished.
