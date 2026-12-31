@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 ACTOR_KEY = "audit_actor"
 
 AUDITED = {
-    "Tenant", "Outlet", "Terminal", "User", "Grant", "RolePermission", "Station", "Area", "DiningTable", "TableSession",
+    "Tenant", "OnboardingTask", "Outlet", "Terminal", "User", "Grant", "RolePermission", "Station", "Area", "DiningTable", "TableSession",
     "SeatAllocation", "MenuItem", "Variant", "ModifierGroup", "Option", "PriceBook", "Offer", "Charge", "Override", "FxRate",
     "Recipe", "Component", "PrepBatch", "Ingredient", "Location", "Lot", "Supplier", "PurchaseOrder", "GoodsReceipt",
     "Transfer", "Waste", "Count", "CountLine", "Adjustment", "Customer", "LoyaltyRule", "PointEvent", "Consent",

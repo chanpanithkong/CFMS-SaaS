@@ -46,7 +46,8 @@ def make(folder: Path, names: list[str], now: datetime | None = None) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     ca_key_file, ca_file = folder / "ca.key", folder / "ca.crt"
     names = list(dict.fromkeys(["localhost", "127.0.0.1", *names]))
-    hosts = [n for n in (_san(v) for v in names) if isinstance(n, x509.DNSName)]
+    # A limit on "example.com" covers every workspace below it, so the star is left out there
+    hosts = list(dict.fromkeys(n for n in (_san(v.removeprefix("*.")) for v in names) if isinstance(n, x509.DNSName)))
     ca_key = ca = None
     if ca_key_file.exists() and ca_file.exists():
         ca_key = serialization.load_pem_private_key(ca_key_file.read_bytes(), None)

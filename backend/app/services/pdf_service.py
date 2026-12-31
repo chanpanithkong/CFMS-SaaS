@@ -44,6 +44,7 @@ def render_report_pdf(
     columns: list[str],
     rows: list[dict[str, Any]],
     summary: dict[str, Any] | None = None,
+    company: str = "",
 ) -> bytes:
     font_name = _ensure_font()
     buf = io.BytesIO()
@@ -63,7 +64,7 @@ def render_report_pdf(
     hdr_style = ParagraphStyle("Hdr", parent=styles["Normal"], fontName=font_name, fontSize=8, leading=10, textColor=colors.white)
 
     story: list[Any] = [
-        Paragraph(f"ICT BMC Café & F&B POS — {title}", h1),
+        Paragraph(escape(f"{company} — {title}" if company else title), h1),
         Spacer(1, 2 * mm),
         Paragraph(subtitle, sub),
         Spacer(1, 4 * mm),
@@ -101,7 +102,7 @@ def render_report_pdf(
     story.append(Spacer(1, 5 * mm))
     story.append(
         Paragraph(
-            f"Generated UTC: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')} · ICT BMC Hospitality Suite",
+            f"Generated UTC: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}",
             sub,
         )
     )
@@ -140,6 +141,11 @@ def render_receipt_80mm_pdf(receipt_no: str, snapshot: dict[str, Any], is_reprin
     story: list[Any] = [Paragraph(escape(str(snapshot.get("outlet_name", ""))), head)]
     if snapshot.get("outlet_name_km"):
         story.append(Paragraph(escape(str(snapshot["outlet_name_km"])), head))
+    if snapshot.get("company"):
+        tax_id = snapshot.get("company_tax_id")
+        for detail in (snapshot["company"], snapshot.get("company_address"), snapshot.get("company_phone"), f"Tax No. {tax_id}" if tax_id else ""):
+            if detail:
+                story.append(Paragraph(escape(str(detail)), centre))
     if is_reprint:
         story.append(Paragraph("*** DUPLICATE REPRINT ***", head))
     story += [

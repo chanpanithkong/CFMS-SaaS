@@ -20,6 +20,15 @@ def is_demo_password(password: str) -> bool:
     return not settings.ALLOW_DEMO_LOGINS and password == DEMO_PASSWORD
 
 
+# Checked when the login name is unknown, so that answer takes as long as a wrong password (FR-170)
+_NOBODY = hash_password(secrets.token_urlsafe(24))
+
+
+def verify_password_of(user: Any, plain: str) -> bool:
+    known = verify_password(plain, user.password_hash if user is not None else _NOBODY)
+    return known and user is not None
+
+
 def verify_password(plain: str, hashed: str) -> bool:
     try:
         return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
@@ -36,8 +45,19 @@ def temporary_password() -> str:
             return f"{text[:4]}-{text[4:8]}-{text[8:]}"
 
 
+# SEC-36: companies and the platform use different issuers, audiences and keys
+TENANT_REALM = {"iss": "cfms-tenant", "aud": "tenant", "realm": "tenant"}
+PLATFORM_REALM = {"iss": "cfms-platform", "aud": "platform", "realm": "platform"}
+
+
+def _encode(payload: dict[str, Any], tenant_id: Any) -> str:
+    """BR-AUT-02: every token carries one realm and one company."""
+    return jwt.encode({**payload, **TENANT_REALM, "tid": str(tenant_id)}, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
 def create_access_token(
     subject: str,
+    tenant_id: Any,
     extra_claims: dict[str, Any] | None = None,
     expires_minutes: int | None = None,
 ) -> str:
@@ -51,10 +71,10 @@ def create_access_token(
     }
     if extra_claims:
         payload.update(extra_claims)
-    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    return _encode(payload, tenant_id)
 
 
-def create_mfa_challenge_token(user_id: str, outlet_id: str | None = None) -> str:
+def create_mfa_challenge_token(user_id: str, tenant_id: Any, outlet_id: str | None = None) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": user_id,
@@ -63,10 +83,10 @@ def create_mfa_challenge_token(user_id: str, outlet_id: str | None = None) -> st
         "exp": int((now + timedelta(minutes=10)).timestamp()),
         "type": "mfa_challenge",
     }
-    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    return _encode(payload, tenant_id)
 
 
-def create_password_change_token(user_id: str, password_hash: str, mfa_verified: bool, outlet_id: str | None = None) -> str:
+def create_password_change_token(user_id: str, tenant_id: Any, password_hash: str, mfa_verified: bool, outlet_id: str | None = None) -> str:
     """Lets a person who knows a temporary password choose their own, and nothing else. It stops working once the password changed."""
     now = datetime.now(timezone.utc)
     payload = {
@@ -78,7 +98,7 @@ def create_password_change_token(user_id: str, password_hash: str, mfa_verified:
         "exp": int((now + timedelta(minutes=10)).timestamp()),
         "type": "password_change",
     }
-    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    return _encode(payload, tenant_id)
 
 
 def create_refresh_token() -> tuple[str, str]:
@@ -93,7 +113,26 @@ def hash_refresh_token(raw: str) -> str:
 
 def decode_token(token: str) -> dict[str, Any]:
     try:
-        return jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+        return jwt.decode(
+            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM], audience=TENANT_REALM["aud"], issuer=TENANT_REALM["iss"]
+        )
+    except JWTError as exc:
+        raise ValueError("Invalid or expired token") from exc
+
+
+def create_platform_token(user_id: Any, kind: str, minutes: int, **claims: Any) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {**claims, **PLATFORM_REALM, "sub": str(user_id), "type": kind, "iat": int(now.timestamp()), "exp": int((now + timedelta(minutes=minutes)).timestamp())}
+    return jwt.encode(payload, settings.PLATFORM_JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_platform_token(token: str) -> dict[str, Any]:
+    if not settings.PLATFORM_JWT_SECRET_KEY:
+        raise ValueError("The platform console is closed")
+    try:
+        return jwt.decode(
+            token, settings.PLATFORM_JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM], audience=PLATFORM_REALM["aud"], issuer=PLATFORM_REALM["iss"]
+        )
     except JWTError as exc:
         raise ValueError("Invalid or expired token") from exc
 
@@ -102,10 +141,10 @@ def generate_totp_secret() -> str:
     return pyotp.random_base32()
 
 
-def get_totp_uri(secret: str, username: str) -> str:
+def get_totp_uri(secret: str, username: str, issuer: str) -> str:
     return pyotp.totp.TOTP(secret).provisioning_uri(
         name=username,
-        issuer_name="ICT BMC CFMS-POS",
+        issuer_name=issuer,
     )
 
 

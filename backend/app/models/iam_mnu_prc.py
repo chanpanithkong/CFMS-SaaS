@@ -1,7 +1,8 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 import uuid
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint, Uuid, false as sa_false
+from sqlalchemy.sql import func as sa_func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -11,16 +12,22 @@ from app.models.base import LedgerMixin, MasterMixin, utcnow
 # ─── Enterprise Support Tables ─────────────────────────────────────────────
 
 class Tenant(Base):
+    """One client company. Its profile starts empty and is never filled from another company (BR-TEN-02)."""
+
     __tablename__ = "tenants"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    # The name people know. The registered name is legal_name.
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    name_km: Mapped[str] = mapped_column(String(200), nullable=False, default="ក្រុមហ៊ុន ICT BMC កាហ្វេ និងភោជនីយដ្ឋាន")
-    tax_id: Mapped[str] = mapped_column(String(64), nullable=False, default="K001-202600889")
-    phone: Mapped[str] = mapped_column(String(64), nullable=False, default="+855 23 999 888")
-    email: Mapped[str] = mapped_column(String(120), nullable=False, default="ops@ictbmc-cafe.com.kh")
-    address: Mapped[str] = mapped_column(String(300), nullable=False, default="St. 310, BKK1, Phnom Penh, Cambodia")
+    name_km: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    legal_name: Mapped[str] = mapped_column(String(200), nullable=False, default="", server_default="")
+    # "" = not answered yet | registered | not_registered
+    tax_status: Mapped[str] = mapped_column(String(20), nullable=False, default="", server_default="")
+    tax_id: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    phone: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    email: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    address: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     default_zone: Mapped[str] = mapped_column(String(64), nullable=False, default="Asia/Phnom_Penh")
     trading_cutoff: Mapped[str] = mapped_column(String(10), nullable=False, default="04:00")
     base_currency: Mapped[str] = mapped_column(String(8), nullable=False, default="USD")
@@ -28,12 +35,37 @@ class Tenant(Base):
     usd_to_khr_rate: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=Decimal("4000.0000"))
     cashier_discount_ceiling: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=Decimal("1.0000"))
     idle_lock_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
-    receipt_footer_en: Mapped[str] = mapped_column(String(255), nullable=False, default="Thank you for visiting ICT BMC Café!")
-    receipt_footer_km: Mapped[str] = mapped_column(String(255), nullable=False, default="សូមអរគុណសម្រាប់ការអញ្ជើញមកកាន់ ICT BMC កាហ្វេ!")
-    require_admin_2fa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    receipt_footer_en: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    receipt_footer_km: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    require_admin_2fa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # provisioning | trial | active | past_due | restricted | suspended | closing | closed | erased
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="provisioning", server_default="active", index=True)
+    status_effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=sa_func.now())
+    # A restriction or suspension waits for the next trading cutoff, so nobody is stopped in the middle of service (FR-143)
+    pending_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    pending_effective_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deployment_mode: Mapped[str] = mapped_column(String(16), nullable=False, default="shared", server_default="shared")
+    # Set once all mandatory start-up tasks are complete (FR-144)
+    live_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+    def status_now(self, now: datetime | None = None) -> str:
+        """A planned change counts from its moment on, also before the job has written it down."""
+        if self.pending_status and self.pending_effective_at:
+            at = self.pending_effective_at if self.pending_effective_at.tzinfo else self.pending_effective_at.replace(tzinfo=timezone.utc)
+            if (now or utcnow()) >= at:
+                return self.pending_status
+        return self.status
+
+    def missing_profile_fields(self) -> list[str]:
+        """FR-139 / VR-02: what the company must enter itself before its first receipt."""
+        missing = [f for f in ("legal_name", "phone", "address", "receipt_footer_en", "tax_status") if not str(getattr(self, f) or "").strip()]
+        if self.tax_status == "registered" and not (self.tax_id or "").strip():
+            missing.append("tax_id")
+        return missing
 
 
 class RolePermission(Base, MasterMixin):

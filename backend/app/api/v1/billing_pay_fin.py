@@ -43,12 +43,11 @@ from app.services.common import (
 )
 from app.services.pdf_service import render_receipt_80mm_pdf
 from app.services.provider_signature import signature_is_valid
+from app.core.tenancy import workspace
+from app.services.company import refuse_receipt_without_profile
 from app.services.pos_engine import distribute_exact_minor_units, finalize_settled_check, recalculate_check
 
 router = APIRouter(tags=["M07 Billing, M08 Payments & M15 Finance"])
-
-
-MERCHANT_CODE = "ICTBMC"
 
 
 # ─── Shared rules ──────────────────────────────────────────────────────────
@@ -1140,6 +1139,8 @@ async def create_tender(
     if chk.status in {"settled", "closed", "split"}:
         raise AppError(409, "INVALID_STATE", "Check is already settled, split, or closed.")
 
+    # Before the guest pays, not after: the receipt needs the company's own details
+    refuse_receipt_without_profile(workspace(db))
     outlet = (await db.execute(select(Outlet).where(Outlet.id == chk.outlet_id))).scalar_one()
     method = str(payload.get("method") or "cash").lower()
     if method not in {"cash", "qr", "card"}:
@@ -1469,7 +1470,7 @@ async def simulate_payment_event(
         "event_key": f"test:{tnd.id}",
         "amount": str(tnd.tender_currency_applied),
         "currency": tnd.currency,
-        "merchant_code": MERCHANT_CODE,
+        "merchant_code": workspace(db).code,
     }
     return await _process_provider_event(event, ctx, db)
 
@@ -1485,7 +1486,7 @@ async def _process_provider_event(event: dict[str, Any], ctx: CurrentUserContext
         d = serialize_model(existing)
         d["deduplicated"] = True
         return ok(d)
-    if str(event.get("merchant_code") or "") != MERCHANT_CODE:
+    if str(event.get("merchant_code") or "") != workspace(db).code:
         raise AppError(403, "MERCHANT_MISMATCH", "Provider event merchant does not match this business (FR-067 / SEC-17).")
 
     provider_ref = str(event["provider_ref"])

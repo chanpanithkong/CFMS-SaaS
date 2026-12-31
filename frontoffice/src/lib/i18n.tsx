@@ -43,8 +43,13 @@ const ERRORS: Record<string, string> = {
   INVALID_CREDENTIALS: 'The login name or password is not correct.',
   DEMO_PASSWORD_BLOCKED: 'The demo password no longer works. Ask an administrator for a new password.',
   DEMO_PASSWORD: 'This is the published demo password. Choose another one.',
-  WEAK_PASSWORD: 'The password needs at least 8 characters, with letters and digits or signs.',
+  WEAK_PASSWORD: 'The password needs at least 12 characters, with letters and digits or signs.',
   SAME_PASSWORD: 'Choose a password that differs from the temporary one.',
+  WORKSPACE_NOT_FOUND: 'There is no page at this address. Check the address with your manager.',
+  WORKSPACE_SUSPENDED: 'This workspace is suspended. Please tell the owner.',
+  WORKSPACE_RESTRICTED: 'This workspace is restricted. Selling goes on, but settings cannot be changed.',
+  PROFILE_INCOMPLETE: 'The company details are not complete. The owner must fill them in under Settings in the back office.',
+  MFA_ENROLMENT_REQUIRED: 'Your role needs a second step at sign in. Set it up on your account page in the back office, then sign in again.',
   INVALID_CHALLENGE: 'This step has expired. Sign in again.',
 };
 

@@ -2,7 +2,11 @@
 from typing import Any
 
 from httpx import AsyncClient, Response
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.tenancy import TENANT_KEY
+from app.models.iam_mnu_prc import Tenant
 from app.services.provider_signature import sign_event
 
 SEED_PASSWORD = "Admin@2026!"
@@ -24,6 +28,12 @@ class Api:
         self.logins: dict[str, dict] = {}
         self.outlet: str | None = None
         self._catalog: dict[str, list[dict]] = {}
+
+    async def company(self) -> async_sessionmaker[AsyncSession]:
+        """Sessions as background jobs get them: for one company."""
+        async with self.sessions() as db:
+            tenant_id = (await db.execute(select(Tenant.id).where(Tenant.code == "ICTBMC"))).scalar_one()
+        return async_sessionmaker(bind=self.sessions.kw["bind"], class_=AsyncSession, expire_on_commit=False, info={TENANT_KEY: tenant_id})
 
     async def login(self, name: str, password: str = SEED_PASSWORD, **extra: Any) -> dict:
         r = await self.client.post("/api/v1/auth/login", json={"login_name": name, "password": password, **extra})

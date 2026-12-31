@@ -326,7 +326,7 @@ export default function QuickSaleWorkspacePage() {
         badge={
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="primary" dot>
-              {activeOutlet?.code || "PP01"}
+              {activeOutlet?.code || "—"}
             </Badge>
             <Badge tone="info">{user?.login_name}</Badge>
             {activeOrder ? (

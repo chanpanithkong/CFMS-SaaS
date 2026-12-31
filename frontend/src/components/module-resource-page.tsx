@@ -28,6 +28,8 @@ export interface FieldSpec {
   type?: "text" | "number" | "select" | "json" | "password";
   required?: boolean;
   defaultValue?: string;
+  /** A hint shown in the empty field. It is never saved: a new company starts without anybody else's records. */
+  example?: string;
   options?: { value: string; label: string }[];
   lookupEndpoint?: string;
   lookupLabelKey?: string;
@@ -91,9 +93,9 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "active", label: "Status", isStatus: true },
     ],
     createFields: [
-      { key: "code", label: "Outlet Code", required: true, defaultValue: "BB01" },
-      { key: "name", label: "Outlet Name (EN)", required: true, defaultValue: "Battambang Heritage Café" },
-      { key: "name_km", label: "Outlet Name (KM)", required: true, defaultValue: "សាខាបាត់ដំបង" },
+      { key: "code", label: "Outlet Code", required: true, example: "BB01" },
+      { key: "name", label: "Outlet Name (EN)", required: true, example: "Battambang Heritage Café" },
+      { key: "name_km", label: "Outlet Name (KM)", required: true, example: "សាខាបាត់ដំបង" },
       { key: "trading_cutoff", label: "Trading Cutoff (HH:MM)", required: true, defaultValue: "04:00" },
       { key: "base_currency", label: "Base Currency", defaultValue: "USD" },
     ],
@@ -113,8 +115,8 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "outlet_id", label: "Outlet", required: true, lookupEndpoint: "/outlets", lookupLabelKey: "code" },
-      { key: "terminal_code", label: "Terminal Code", required: true, defaultValue: "PP01-REG-02" },
-      { key: "name", label: "Display Name", required: true, defaultValue: "PP01 Express Counter" },
+      { key: "terminal_code", label: "Terminal Code", required: true, example: "PP01-REG-02" },
+      { key: "name", label: "Display Name", required: true, example: "PP01 Express Counter" },
       { key: "printer_profile", label: "Printer Profile", defaultValue: "ESC_POS_80MM_BILINGUAL" },
     ],
     rowActions: [
@@ -212,10 +214,10 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "active", label: "Status", isStatus: true },
     ],
     createFields: [
-      { key: "sku", label: "SKU", required: true, defaultValue: "MNU-MOCHA" },
-      { key: "category", label: "Category", required: true, defaultValue: "Coffee" },
-      { key: "label_en", label: "English Name", required: true, defaultValue: "Iced Caffè Mocha" },
-      { key: "label_km", label: "Khmer Name", required: true, defaultValue: "កាហ្វេម៉ូកាទឹកកក" },
+      { key: "sku", label: "SKU", required: true, example: "MNU-MOCHA" },
+      { key: "category", label: "Category", required: true, example: "Coffee" },
+      { key: "label_en", label: "English Name", required: true, example: "Iced Caffè Mocha" },
+      { key: "label_km", label: "Khmer Name", required: true, example: "កាហ្វេម៉ូកាទឹកកក" },
       { key: "station_id", label: "Preparation Station", required: true, lookupEndpoint: "/stations", lookupLabelKey: "name" },
     ],
     rowActions: [
@@ -239,11 +241,11 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "item_id", label: "Menu Item", required: true, lookupEndpoint: "/menu-items", lookupLabelKey: "label_en" },
-      { key: "size_code", label: "Size Code", required: true, defaultValue: "LRG" },
-      { key: "label_en", label: "Size Label (EN)", defaultValue: "Large (16oz)" },
-      { key: "label_km", label: "Size Label (KM)", defaultValue: "កែវធំ" },
-      { key: "price", label: "Price (USD)", type: "number", required: true, defaultValue: "3.25" },
-      { key: "barcode", label: "EAN/UPC Barcode", defaultValue: "8859001999" },
+      { key: "size_code", label: "Size Code", required: true, example: "LRG" },
+      { key: "label_en", label: "Size Label (EN)", example: "Large (16oz)" },
+      { key: "label_km", label: "Size Label (KM)", example: "កែវធំ" },
+      { key: "price", label: "Price (USD)", type: "number", required: true, example: "3.25" },
+      { key: "barcode", label: "EAN/UPC Barcode", example: "8859001999" },
     ],
     rowActions: [{ label: "Activate", pathSuffix: "activate", tone: "secondary" }],
   },
@@ -263,8 +265,8 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "item_id", label: "Menu Item", required: true, lookupEndpoint: "/menu-items", lookupLabelKey: "label_en" },
-      { key: "group_name", label: "Group Name (EN)", required: true, defaultValue: "Sweetness Level" },
-      { key: "group_name_km", label: "Group Name (KM)", defaultValue: "កម្រិតផ្អែម" },
+      { key: "group_name", label: "Group Name (EN)", required: true, example: "Sweetness Level" },
+      { key: "group_name_km", label: "Group Name (KM)", example: "កម្រិតផ្អែម" },
       { key: "min_choices", label: "Min Choices", type: "number", defaultValue: "0" },
       { key: "max_choices", label: "Max Choices", type: "number", defaultValue: "1" },
     ],
@@ -285,9 +287,9 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "group_id", label: "Modifier Group", required: true, lookupEndpoint: "/modifier-groups", lookupLabelKey: "group_name" },
-      { key: "option_code", label: "Option Code", required: true, defaultValue: "LESS_SWEET_50" },
-      { key: "label_en", label: "Label (EN)", required: true, defaultValue: "50% Sweetness" },
-      { key: "label_km", label: "Label (KM)", defaultValue: "ផ្អែម 50%" },
+      { key: "option_code", label: "Option Code", required: true, example: "LESS_SWEET_50" },
+      { key: "label_en", label: "Label (EN)", required: true, example: "50% Sweetness" },
+      { key: "label_km", label: "Label (KM)", example: "ផ្អែម 50%" },
       { key: "price_delta", label: "Price Delta ($)", type: "number", defaultValue: "0.00" },
     ],
     rowActions: [{ label: "Activate", pathSuffix: "activate", tone: "secondary" }],
@@ -309,7 +311,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "published", label: "Published", isStatus: true },
     ],
     createFields: [
-      { key: "name", label: "Book Name", required: true, defaultValue: "Delivery Partner USD Book" },
+      { key: "name", label: "Book Name", required: true, example: "Delivery Partner USD Book" },
       {
         key: "channel",
         label: "Channel",
@@ -340,8 +342,8 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "active", label: "Active", isStatus: true },
     ],
     createFields: [
-      { key: "code", label: "Offer Code", required: true, defaultValue: "HAPPY-HOUR-1" },
-      { key: "name", label: "Offer Name", required: true, defaultValue: "Afternoon Happy Hour $1 Off" },
+      { key: "code", label: "Offer Code", required: true, example: "HAPPY-HOUR-1" },
+      { key: "name", label: "Offer Name", required: true, example: "Afternoon Happy Hour $1 Off" },
       { key: "amount", label: "Discount Amount ($)", type: "number", defaultValue: "1.00" },
       { key: "stacking_code", label: "Stacking Policy", defaultValue: "EXCLUSIVE" },
     ],
@@ -365,7 +367,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "published", label: "Published", isStatus: true },
     ],
     createFields: [
-      { key: "name", label: "Charge Name", required: true, defaultValue: "VAT 10%" },
+      { key: "name", label: "Charge Name", required: true, example: "VAT 10%" },
       {
         key: "charge_type",
         label: "Charge Type",
@@ -417,7 +419,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
         ],
       },
       { key: "amount", label: "Discount Amount ($)", type: "number", defaultValue: "2.00" },
-      { key: "reason", label: "Reason", required: true, defaultValue: "Guest hospitality courtesy" },
+      { key: "reason", label: "Reason", required: true, example: "Guest hospitality courtesy" },
     ],
     rowActions: [
       { label: "Approve", pathSuffix: "approve", tone: "success", needs: "approve", states: ["pending"] },
@@ -439,8 +441,8 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "active", label: "Active", isStatus: true },
     ],
     createFields: [
-      { key: "name", label: "Area Name (EN)", required: true, defaultValue: "VIP Mezzanine" },
-      { key: "name_km", label: "Area Name (KM)", defaultValue: "ជាន់ឡៅតឿ VIP" },
+      { key: "name", label: "Area Name (EN)", required: true, example: "VIP Mezzanine" },
+      { key: "name_km", label: "Area Name (KM)", example: "ជាន់ឡៅតឿ VIP" },
       { key: "display_order", label: "Display Order", type: "number", defaultValue: "3" },
     ],
     rowActions: [{ label: "Activate", pathSuffix: "activate", tone: "secondary" }],
@@ -458,7 +460,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "area_id", label: "Dining Area", required: true, lookupEndpoint: "/areas", lookupLabelKey: "name" },
-      { key: "label", label: "Table Code", required: true, defaultValue: "T09" },
+      { key: "label", label: "Table Code", required: true, example: "T09" },
       { key: "seats", label: "Seat Capacity", type: "number", defaultValue: "4" },
     ],
     rowActions: [
@@ -563,7 +565,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "order_id", label: "Order", required: true, lookupEndpoint: "/orders", lookupLabelKey: "doc_no" },
-      { key: "recipient_ref", label: "Pickup / Recipient Ref", defaultValue: "Counter 1" },
+      { key: "recipient_ref", label: "Pickup / Recipient Ref", example: "Counter 1" },
     ],
     rowActions: [{ label: "Complete Handoff", pathSuffix: "complete", tone: "success" }],
   },
@@ -583,9 +585,9 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "display_online", label: "Display Online", isStatus: true },
     ],
     createFields: [
-      { key: "code", label: "Station Code", required: true, defaultValue: "PASTRY" },
-      { key: "name", label: "Station Name", required: true, defaultValue: "Pastry & Cold Bar" },
-      { key: "fallback_printer", label: "Fallback Printer", defaultValue: "PRN-PP01-PAS" },
+      { key: "code", label: "Station Code", required: true, example: "PASTRY" },
+      { key: "name", label: "Station Name", required: true, example: "Pastry & Cold Bar" },
+      { key: "fallback_printer", label: "Fallback Printer", example: "PRN-PP01-PAS" },
     ],
     rowActions: [{ label: "Activate", pathSuffix: "activate", tone: "secondary" }],
   },
@@ -780,7 +782,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "tender_id", label: "Captured Tender", required: true, lookupEndpoint: "/tenders", lookupLabelKey: "doc_no" },
-      { key: "amount", label: "Refund Amount ($)", type: "number", required: true, defaultValue: "1.00" },
+      { key: "amount", label: "Refund Amount ($)", type: "number", required: true, example: "1.00" },
       { key: "reason", label: "Refund Reason", required: true },
     ],
     rowActions: [
@@ -818,7 +820,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     createFields: [
       { key: "from_currency", label: "From Currency", required: true, defaultValue: "USD" },
       { key: "to_currency", label: "To Currency", required: true, defaultValue: "KHR" },
-      { key: "rate", label: "Conversion Rate", type: "number", required: true, defaultValue: "4050" },
+      { key: "rate", label: "Conversion Rate", type: "number", required: true, example: "4050" },
     ],
     rowActions: [{ label: "Publish", pathSuffix: "publish", tone: "success", needs: "approve", unlessSet: "published" }],
   },
@@ -839,7 +841,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "variant_id", label: "Menu Variant", lookupEndpoint: "/variants", lookupLabelKey: "label_en", lookupPrefixKey: "item_label" },
-      { key: "name", label: "Recipe Name", required: true, defaultValue: "Large Iced Latte v2" },
+      { key: "name", label: "Recipe Name", required: true, example: "Large Iced Latte v2" },
       { key: "servings", label: "Servings", type: "number", defaultValue: "1" },
       { key: "yield_unit", label: "Yield Unit", defaultValue: "drink" },
     ],
@@ -864,7 +866,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     createFields: [
       { key: "recipe_id", label: "Recipe", required: true, lookupEndpoint: "/recipes", lookupLabelKey: "name" },
       { key: "ingredient_id", label: "Ingredient", required: true, lookupEndpoint: "/ingredients", lookupLabelKey: "name" },
-      { key: "quantity", label: "Quantity", type: "number", required: true, defaultValue: "18" },
+      { key: "quantity", label: "Quantity", type: "number", required: true, example: "18" },
       { key: "unit_code", label: "Unit (g, kg, ml, L, pcs)", required: true, defaultValue: "g" },
     ],
     rowActions: [{ label: "Validate Conversion", pathSuffix: "validate", tone: "secondary" }],
@@ -886,7 +888,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     createFields: [
       { key: "recipe_id", label: "Batch Recipe", required: true, lookupEndpoint: "/recipes", lookupLabelKey: "name" },
       { key: "planned_yield", label: "Planned Yield", type: "number", defaultValue: "900" },
-      { key: "actual_yield", label: "Actual Yield", type: "number", required: true, defaultValue: "900" },
+      { key: "actual_yield", label: "Actual Yield", type: "number", required: true, example: "900" },
     ],
     rowActions: [
       { label: "Post Batch", pathSuffix: "post", tone: "success", states: ["draft"] },
@@ -926,9 +928,9 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "reorder_level", label: "Reorder Level" },
     ],
     createFields: [
-      { key: "sku", label: "Ingredient SKU", required: true, defaultValue: "ING-MATCHA" },
-      { key: "name", label: "Name (EN)", required: true, defaultValue: "Uji Matcha Powder" },
-      { key: "name_km", label: "Name (KM)", defaultValue: "ម្សៅម៉ាត់ឆាជប៉ុន" },
+      { key: "sku", label: "Ingredient SKU", required: true, example: "ING-MATCHA" },
+      { key: "name", label: "Name (EN)", required: true, example: "Uji Matcha Powder" },
+      { key: "name_km", label: "Name (KM)", example: "ម្សៅម៉ាត់ឆាជប៉ុន" },
       { key: "base_unit", label: "Base Unit (g, ml, pcs)", required: true, defaultValue: "g" },
       { key: "purchase_pack", label: "Base Units per Pack", type: "number", defaultValue: "500" },
       { key: "reorder_level", label: "Reorder Level", type: "number", defaultValue: "400" },
@@ -951,7 +953,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     createFields: [
       { key: "ingredient_id", label: "Ingredient", required: true, lookupEndpoint: "/ingredients", lookupLabelKey: "name" },
       { key: "location_id", label: "Location", required: true, lookupEndpoint: "/locations", lookupLabelKey: "location_code" },
-      { key: "lot_code", label: "Lot Code", required: true, defaultValue: "LOT-MANUAL-01" },
+      { key: "lot_code", label: "Lot Code", required: true, example: "LOT-MANUAL-01" },
       { key: "current_qty", label: "Initial Base Quantity", type: "number", defaultValue: "1000" },
       { key: "unit_cost", label: "Cost per Base Unit ($)", type: "number", defaultValue: "0.012" },
     ],
@@ -985,8 +987,8 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "active", label: "Active", isStatus: true },
     ],
     createFields: [
-      { key: "location_code", label: "Location Code", required: true, defaultValue: "PP01-COLD-ROOM" },
-      { key: "name", label: "Location Name", required: true, defaultValue: "PP01 Walk-In Chiller" },
+      { key: "location_code", label: "Location Code", required: true, example: "PP01-COLD-ROOM" },
+      { key: "name", label: "Location Name", required: true, example: "PP01 Walk-In Chiller" },
       {
         key: "location_type",
         label: "Location Type",
@@ -1018,9 +1020,9 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "approved", label: "Approved", isStatus: true },
     ],
     createFields: [
-      { key: "supplier_code", label: "Supplier Code", required: true, defaultValue: "SUP-BAK-03" },
-      { key: "name", label: "Supplier Name", required: true, defaultValue: "Phnom Penh Artisan Flour Mill" },
-      { key: "contact_phone", label: "Contact Phone", defaultValue: "+855 12 222 999" },
+      { key: "supplier_code", label: "Supplier Code", required: true, example: "SUP-BAK-03" },
+      { key: "name", label: "Supplier Name", required: true, example: "Phnom Penh Artisan Flour Mill" },
+      { key: "contact_phone", label: "Contact Phone", example: "+855 12 222 999" },
       { key: "currency", label: "Currency", defaultValue: "USD" },
     ],
     rowActions: [
@@ -1109,9 +1111,9 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "lot_id", label: "Source Lot", required: true, lookupEndpoint: "/lots", lookupLabelKey: "lot_code" },
-      { key: "quantity", label: "Spoilage Quantity", type: "number", required: true, defaultValue: "50" },
+      { key: "quantity", label: "Spoilage Quantity", type: "number", required: true, example: "50" },
       { key: "unit_code", label: "Unit (g, ml, pcs)", required: true, defaultValue: "ml" },
-      { key: "reason_code", label: "Spoilage Reason", required: true, defaultValue: "STEAMER_SPILL" },
+      { key: "reason_code", label: "Spoilage Reason", required: true, example: "STEAMER_SPILL" },
     ],
     rowActions: [{ label: "Approve", pathSuffix: "approve", tone: "success", needs: "approve", unlessSet: "approved_by" }],
   },
@@ -1179,7 +1181,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "line_id", label: "Count Line", required: true, lookupEndpoint: "/count-lines", lookupLabelKey: "id" },
-      { key: "reason_code", label: "Reason Code", required: true, defaultValue: "COUNT_VARIANCE" },
+      { key: "reason_code", label: "Reason Code", required: true, example: "COUNT_VARIANCE" },
     ],
     rowActions: [
       { label: "Approve", pathSuffix: "approve", tone: "secondary", needs: "approve", states: ["requested"] },
@@ -1205,7 +1207,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
     ],
     createFields: [
       { key: "name", label: "Customer Name", required: true },
-      { key: "phone", label: "Mobile Phone", defaultValue: "+855 12 900 100" },
+      { key: "phone", label: "Mobile Phone", example: "+855 12 900 100" },
       { key: "locale", label: "Preferred Locale (en/km)", defaultValue: "km" },
     ],
   },
@@ -1224,7 +1226,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "published", label: "Published", isStatus: true },
     ],
     createFields: [
-      { key: "name", label: "Rule Name", required: true, defaultValue: "Double Points Weekend" },
+      { key: "name", label: "Rule Name", required: true, example: "Double Points Weekend" },
       { key: "points_per_unit", label: "Points per Whole USD", type: "number", defaultValue: "2" },
       { key: "minimum_spend", label: "Minimum Spend ($)", type: "number", defaultValue: "5.00" },
     ],
@@ -1288,7 +1290,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
       { key: "status", label: "Status", isStatus: true },
     ],
     createFields: [
-      { key: "partner_code", label: "Partner Name", required: true, defaultValue: "GrabFood" },
+      { key: "partner_code", label: "Partner Name", required: true, example: "GrabFood" },
       { key: "external_ref", label: "External Reference", required: true },
       { key: "variant_id", label: "Menu Item", required: true, lookupEndpoint: "/variants", lookupLabelKey: "label_en", lookupPrefixKey: "item_label" },
       { key: "quantity", label: "Quantity", type: "number", required: true, defaultValue: "1" },
@@ -1525,7 +1527,7 @@ export const SRS_RESOURCE_REGISTRY: Record<string, ResourceConfig> = {
         key: "rows",
         label: "JSON Rows Payload",
         type: "json",
-        defaultValue: '[{"sku":"MNU-TEA-01","category":"Beverage","label_en":"Jasmine Green Tea","label_km":"តែបៃតងផ្កាម្លិះ","price":2.25}]',
+        example: '[{"sku":"MNU-TEA-01","category":"Beverage","label_en":"Jasmine Green Tea","label_km":"តែបៃតងផ្កាម្លិះ","price":2.25}]',
       },
     ],
     rowActions: [
@@ -1988,6 +1990,7 @@ export function ModuleResourceExplorer({
                   step={f.type === "number" ? "any" : undefined}
                   value={formValues[f.key] || ""}
                   onChange={(e) => setFormValues({ ...formValues, [f.key]: e.target.value })}
+                  placeholder={f.example}
                   required={f.required}
                 />
               )}

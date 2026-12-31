@@ -55,7 +55,7 @@ async def test_missing_or_broken_report_is_not_called_fine(tmp_path, monkeypatch
 
 
 async def test_staff_are_told_once_a_day(api, report):
-    async with api.sessions() as db:
+    async with (await api.company())() as db:
         report(5)
         assert await check_backups(db, NOW) == 0
         report(120)
@@ -70,7 +70,7 @@ async def test_staff_are_told_once_a_day(api, report):
 async def test_a_new_system_gets_time_for_its_first_backup(api, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "BACKUP_DIR", str(tmp_path))
     monkeypatch.setattr(backups, "_started", NOW - timedelta(minutes=10))
-    async with api.sessions() as db:
+    async with (await api.company())() as db:
         assert await check_backups(db, NOW) == 0
         assert await check_backups(db, NOW + timedelta(hours=1)) == 1
 

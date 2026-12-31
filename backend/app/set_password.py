@@ -1,6 +1,6 @@
 """Sets the password of one account from the computer that runs the system: for the first administrator, or when nobody can sign in.
 
-    docker compose exec backend python -m app.set_password admin
+    docker compose exec backend python -m app.set_password <company code> <login name>
 """
 import asyncio
 from getpass import getpass
@@ -9,10 +9,10 @@ import sys
 from sqlalchemy import select
 
 from app.api.v1.auth import check_password_strength, revoke_sessions
-from app.core.database import AsyncSessionLocal
+from app.core.database import ControlSessionLocal, sessions_for
 from app.core.exceptions import AppError
 from app.core.security import hash_password
-from app.models.iam_mnu_prc import User
+from app.models.iam_mnu_prc import Tenant, User
 from app.services.common import record_audit_event
 
 
@@ -30,14 +30,22 @@ async def set_password(db, login_name: str, password: str) -> None:
 
 
 async def main() -> int:
-    login_name = sys.argv[1] if len(sys.argv) > 1 else "admin"
-    print(f"New password for '{login_name}': at least 8 characters, with letters and digits. Nothing shows while you type.")
+    if len(sys.argv) != 3:
+        print("Use: python -m app.set_password <company code> <login name>")
+        return 2
+    code, login_name = sys.argv[1].upper(), sys.argv[2]
+    async with ControlSessionLocal() as control:
+        tenant_id = (await control.execute(select(Tenant.id).where(Tenant.code == code))).scalar_one_or_none()
+    if tenant_id is None:
+        print(f"There is no company with the code {code}.")
+        return 1
+    print(f"New password for '{login_name}' of {code}: at least 12 characters, with letters and digits. Nothing shows while you type.")
     password = getpass("New password: ")
     if password != getpass("Again: "):
         print("The two are not the same. Nothing was changed.")
         return 1
     try:
-        async with AsyncSessionLocal() as db:
+        async with sessions_for(tenant_id)() as db:
             await set_password(db, login_name, password)
     except AppError as err:
         print(f"{err.message} Nothing was changed.")

@@ -23,7 +23,7 @@ from sqlalchemy import bindparam, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import AsyncSessionLocal
+from app.core.database import ControlSessionLocal, sessions_for
 from app.models.bil_pay_fin import (
     CashEntry, Check, CheckLine, Closing, FxRate, Journal, PaymentEvent, Receipt, Refund, Shift, Tender,
 )
@@ -31,6 +31,7 @@ from app.models.flr_ord_kds import (
     DiningTable, Handoff, LineOption, Order, OrderLine, Remake, Station, TableSession, Ticket, TicketItem,
 )
 from app.models.iam_mnu_prc import (
+    Tenant,
     DocumentSequence, MenuItem, ModifierGroup, Offer, Option, Outlet, Override, Terminal, User, Variant,
 )
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
@@ -1069,7 +1070,11 @@ async def _main() -> None:
     parser.add_argument("--load", action="store_true", help="write the history; without it nothing changes")
     parser.add_argument("--days", type=int, default=365)
     args = parser.parse_args()
-    async with AsyncSessionLocal() as db:
+    async with ControlSessionLocal() as control:
+        tenant_id = (await control.execute(select(Tenant.id).where(Tenant.code == "ICTBMC"))).scalar_one_or_none()
+    if tenant_id is None:
+        raise SystemExit("The demonstration company does not exist here. Sample history is never written into a real workspace.")
+    async with sessions_for(tenant_id)() as db:
         try:
             first, last = await history_period(db, args.days)
             print(f"Database {settings.DATABASE_URL.rsplit('@', 1)[-1]}: sample history from {first} to {last}.")

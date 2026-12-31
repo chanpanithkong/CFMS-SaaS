@@ -22,7 +22,7 @@ function Test-Ok([string]$what) { if ($LASTEXITCODE -ne 0) { Write-Host "Stopped
 $published = 'cfms_secret', 'minioadmin123', 'change_me_postgres_password', 'change_me_minio_password'
 if (Test-Path $envFile) { $lines = @([IO.File]::ReadAllLines($envFile)) } else { $lines = @('# Secrets of this installation. Keep a copy in a safe place, never in git.') }
 $made = @()
-foreach ($name in 'POSTGRES_PASSWORD', 'MINIO_ROOT_PASSWORD', 'JWT_SECRET_KEY', 'MESSAGING_SECRET_KEY') {
+foreach ($name in 'POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'CONTROL_DB_PASSWORD', 'MINIO_ROOT_PASSWORD', 'JWT_SECRET_KEY', 'PLATFORM_JWT_SECRET_KEY', 'MESSAGING_SECRET_KEY') {
     $line = $lines | Where-Object { $_ -match "^$name=" } | Select-Object -Last 1
     $value = if ($line) { $line.Substring($name.Length + 1).Trim().Trim('"') } else { '' }
     if ($value -and $published -notcontains $value -and $value -notmatch '^(cfms-bmc-enterprise-jwt|replace-with-)') { continue }
@@ -34,10 +34,11 @@ foreach ($name in 'POSTGRES_PASSWORD', 'MINIO_ROOT_PASSWORD', 'JWT_SECRET_KEY', 
 if ($made) {
     # The database keeps its password inside, so it changes first. Without a running database the new one is set at its first start.
     if ($made -contains 'POSTGRES_PASSWORD' -or $made -contains 'JWT_SECRET_KEY') {
-        $env:POSTGRES_PASSWORD = 'not-used-here'; $env:MINIO_ROOT_PASSWORD = 'not-used-here'; $env:JWT_SECRET_KEY = 'not-used-here'
+        $needed = 'POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'CONTROL_DB_PASSWORD', 'MINIO_ROOT_PASSWORD', 'JWT_SECRET_KEY'
+        foreach ($n in $needed) { Set-Item "Env:$n" 'not-used-here' }
         $running = docker compose ps -q postgres
         $volume = docker volume ls -q --filter "name=^$(((docker compose config --format json | Out-String) | ConvertFrom-Json).volumes.pg_data.name)$"
-        if ($volume -and -not $running) { Write-Host 'Start the database first: docker start cfms_postgres'; exit 1 }
+        if ($volume -and -not $running) { Write-Host 'Start the database first: docker compose start postgres'; exit 1 }
         if ($running) {
             # Nobody stays signed in from before, and PINs that were made with the old key are gone
             if ($made -contains 'JWT_SECRET_KEY') {
@@ -50,7 +51,7 @@ if ($made) {
                 Test-Ok 'the database password could not be changed.'
             }
         }
-        Remove-Item Env:POSTGRES_PASSWORD, Env:MINIO_ROOT_PASSWORD, Env:JWT_SECRET_KEY
+        foreach ($n in $needed) { Remove-Item "Env:$n" }
     }
     [IO.File]::WriteAllLines($envFile, [string[]]$lines, $utf8)
     Write-Host "New secrets saved in ${envFile}: $($made -join ', ')"
@@ -59,7 +60,7 @@ if ($made) {
 # Another program may use the usual https port. The choice is kept, so the address of the tablets stays the same.
 if (-not $env:HTTPS_PORT -and -not (@([IO.File]::ReadAllLines($envFile)) -match '^HTTPS_PORT=')) {
     $used = @(Get-NetTCPConnection -State Listen | ForEach-Object { $_.LocalPort })
-    $port = 8443
+    $port = 8444
     while ($used -contains $port) { $port++ }
     [IO.File]::AppendAllText($envFile, "HTTPS_PORT=$port`r`n", $utf8)
 }
@@ -76,13 +77,23 @@ $addresses = @(Get-NetIPAddress -AddressFamily IPv4 | Where-Object {
 $computer = $env:COMPUTERNAME.ToLower()
 $certs = if ($env:CERT_FOLDER) { $env:CERT_FOLDER } else { Join-Path (Get-Location) 'nginx\certs' }
 [void](New-Item -ItemType Directory -Force $certs)
-docker compose --progress quiet run --rm -T --interactive=false --no-deps -v "${certs}:/certs" backend python -m app.make_certificate /certs $computer "$computer.local" @addresses
+# Every company has its own address below this domain
+$settings = (docker compose config --format json | Out-String | ConvertFrom-Json).services.backend.environment
+$names = @($settings.BASE_DOMAIN, "*.$($settings.BASE_DOMAIN)", $settings.PLATFORM_HOST)
+docker compose --progress quiet run --rm -T --interactive=false --no-deps -v "${certs}:/certs" backend python -m app.make_certificate /certs @names $computer "$computer.local" @addresses
 Test-Ok 'the certificate could not be made.'
 
 docker compose --progress quiet up -d
 Test-Ok 'the system did not start. See: docker compose ps'
 docker compose --progress quiet restart nginx
 $http = (docker compose port nginx 80).Split(':')[-1]; $https = (docker compose port nginx 443).Split(':')[-1]
-Write-Host "`nReady.`n  On this computer: http://localhost:$http"
-foreach ($a in $addresses) { Write-Host "  On tablets and phones: https://${a}:$https/frontoffice   (certificate: https://${a}:$https/cafe-certificate.crt)" }
-Write-Host "  First administrator password: docker compose exec backend python -m app.set_password admin"
+Write-Host "`nReady."
+if ($settings.DEPLOYMENT_MODE -eq 'dedicated') {
+    Write-Host "  On this computer: http://localhost:$http"
+    foreach ($a in $addresses) { Write-Host "  On tablets and phones: https://${a}:$https/frontoffice   (certificate: https://${a}:$https/cafe-certificate.crt)" }
+} else {
+    Write-Host "  Each company:       https://<workspace>.$($settings.BASE_DOMAIN):$https   (on this computer also http, port $http)"
+    if ($settings.DEMO_DATA -eq 'true') { Write-Host "  Demonstration:      http://ictbmc.$($settings.BASE_DOMAIN):$http" }
+}
+Write-Host "  Operator's console: http://$($settings.PLATFORM_HOST):$http/platform"
+Write-Host '  First platform administrator: docker compose exec backend python -m app.platform_admin <e-mail address> "<full name>"'

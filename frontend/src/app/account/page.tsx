@@ -7,7 +7,7 @@ import { Badge, Button, FieldLabel, Input, PageHeader, Section, TableEmpty, Th, 
 import { apiFetch, setStoredTokens, getStoredTokens } from "@/lib/api";
 
 export default function MyAccountPage() {
-  const { user, roles, mfaVerified, refreshMe, tr } = useAuth();
+  const { user, roles, mfaVerified, needsSecondFactor, refreshMe, tr } = useAuth();
 
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [fullNameKm, setFullNameKm] = useState(user?.full_name_km || "");
@@ -121,7 +121,7 @@ export default function MyAccountPage() {
     await loadSecurityActivity();
   };
 
-  const pwStrength = newPw.length >= 12 ? "Strong" : newPw.length >= 8 ? "Good" : newPw.length > 0 ? "Too Short" : "—";
+  const pwStrength = newPw.length >= 16 ? "Strong" : newPw.length >= 12 ? "Good" : newPw.length > 0 ? "Too Short" : "—";
 
   return (
     <div className="space-y-6">
@@ -142,6 +142,12 @@ export default function MyAccountPage() {
           </div>
         }
       />
+
+      {needsSecondFactor && !user?.mfa_enabled ? (
+        <div role="status" className="khmer-safe rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm font-medium text-warning">
+          {tr("Your role needs two-factor sign-in. Connect an authenticator app below; then the other pages open.")}
+        </div>
+      ) : null}
 
       {banner ? (
         <div
@@ -178,7 +184,7 @@ export default function MyAccountPage() {
             </form>
           </Section>
 
-          <Section title="Change Password" description="Use at least 8 characters for strong account security">
+          <Section title="Change Password" description="Use at least 12 characters for strong account security">
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
                 <FieldLabel required>Current Password</FieldLabel>
@@ -234,7 +240,7 @@ export default function MyAccountPage() {
               <form onSubmit={handleEnable2fa} className="space-y-3">
                 <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
                   <p className="khmer-safe font-semibold text-foreground">{tr("Authenticator Setup Key")}:</p>
-                  <p className="mt-1 font-mono text-sm font-bold text-primary">{totpSecret}</p>
+                  <p className="mt-1 break-all font-mono text-sm font-bold text-primary">{totpSecret}</p>
                 </div>
                 <div>
                   <FieldLabel required>Verify 6-Digit Authenticator Code</FieldLabel>

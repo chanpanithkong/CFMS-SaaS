@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.core.deps import CurrentUserContext, compute_effective_permissions, get_current_user
 from app.core.exceptions import AppError
 from app.core.security import (
+    verify_password_of,
     create_access_token,
     create_mfa_challenge_token,
     create_password_change_token,
@@ -25,6 +26,7 @@ from app.core.security import (
     verify_password,
     verify_totp_code,
 )
+from app.core.tenancy import refuse_if_suspended, workspace
 from app.models.iam_mnu_prc import AuthSession, Grant, LoginHistory, Outlet, PinDevice, Tenant, Terminal, User
 from app.schemas.common import ok, serialize_model
 from app.services.common import record_audit_event
@@ -52,11 +54,15 @@ async def end_session_family(db: AsyncSession, raw_refresh: str) -> None:
         row.revoked_at = datetime.now(timezone.utc)
 
 
+# BR-AUT-03: the least that the platform accepts
+MIN_PASSWORD = 12
+
+
 def check_password_strength(password: str) -> None:
-    if len(password) < 8 or password.isalpha() or password.isdigit():
-        raise AppError(422, "WEAK_PASSWORD", "The password needs at least 8 characters, with letters and digits or signs.")
     if is_demo_password(password):
         raise AppError(422, "DEMO_PASSWORD", "This is the published demo password. Choose another one.")
+    if len(password) < MIN_PASSWORD or password.isalpha() or password.isdigit():
+        raise AppError(422, "WEAK_PASSWORD", "The password needs at least 12 characters, with letters and digits or signs.")
 
 
 def _aware(value: datetime) -> datetime:
@@ -77,8 +83,12 @@ async def _log_sign_in(db: AsyncSession, request: Request, tenant_id: uuid.UUID,
     )
 
 
+def _is_locked(user: User) -> bool:
+    return bool(user.locked_until and datetime.now(timezone.utc) < _aware(user.locked_until))
+
+
 async def _refuse_if_locked(db: AsyncSession, request: Request, user: User) -> None:
-    if user.locked_until and datetime.now(timezone.utc) < _aware(user.locked_until):
+    if _is_locked(user):
         await _log_sign_in(db, request, user.tenant_id, user, user.login_name, "locked", "Account locked")
         await db.commit()
         raise AppError(423, "ACCOUNT_LOCKED", "Account temporarily locked due to repeated failed sign-in attempts.")
@@ -104,6 +114,7 @@ async def _issue_session_bundle(
     request: Request,
     family_id: str | None = None,
 ) -> dict[str, Any]:
+    refuse_if_suspended(workspace(db))
     now = datetime.now(timezone.utc)
     grants = (
         await db.execute(
@@ -157,6 +168,7 @@ async def _issue_session_bundle(
 
     access_token = create_access_token(
         subject=str(user.id),
+        tenant_id=user.tenant_id,
         extra_claims={
             "sid": str(sess.id),
             "outlet_id": str(chosen_outlet) if chosen_outlet else None,
@@ -227,25 +239,30 @@ async def login(request: Request, payload: dict[str, Any] = Body(...), db: Async
 
     user = (
         await db.execute(
-            select(User).where((User.login_name == login_name) | (User.email == login_name))
+            select(User)
+            .where(User.tenant_id == workspace(db).id, (User.login_name == login_name) | (User.email == login_name))
+            .order_by((User.login_name == login_name).desc())
         )
     ).scalars().first()
 
-    if not user:
-        tenant_id = (await db.execute(select(Tenant.id).limit(1))).scalar_one_or_none()
-        if tenant_id is not None:
-            await _log_sign_in(db, request, tenant_id, None, login_name, "failed", "Unknown login name")
-            await db.commit()
-        raise AppError(401, "INVALID_CREDENTIALS", "Invalid login name or password.")
-
+    # FR-170: an unknown name, a wrong password and a locked account get one answer after the same work
+    right = verify_password_of(user, password)
+    refused = AppError(401, "INVALID_CREDENTIALS", "Invalid login name or password. After several failed attempts an account is locked for 15 minutes.")
+    if user is None:
+        await _log_sign_in(db, request, workspace(db).id, None, login_name, "failed", "Unknown login name")
+        await db.commit()
+        raise refused
+    if _is_locked(user):
+        await _log_sign_in(db, request, user.tenant_id, user, login_name, "locked", "Account locked")
+        await db.commit()
+        raise refused
+    if not right:
+        await _count_failure(db, request, user, "failed")
+        raise refused
     if not user.enabled:
         await _log_sign_in(db, request, user.tenant_id, user, login_name, "suspended", "Suspended account")
         await db.commit()
         raise AppError(403, "ACCOUNT_SUSPENDED", "Staff account has been disabled (FR-005).")
-    await _refuse_if_locked(db, request, user)
-    if not verify_password(password, user.password_hash):
-        await _count_failure(db, request, user, "failed")
-        raise AppError(401, "INVALID_CREDENTIALS", "Invalid login name or password.")
     if is_demo_password(password):
         await _log_sign_in(db, request, user.tenant_id, user, login_name, "failed", "Demo password")
         await db.commit()
@@ -265,7 +282,7 @@ async def login(request: Request, payload: dict[str, Any] = Body(...), db: Async
             # Allows creating a password-only token so FR-006 / AC-006 can verify admin mutations are blocked without 2FA!
             mfa_verified = False
         else:
-            challenge_token = create_mfa_challenge_token(str(user.id), str(outlet_uuid) if outlet_uuid else None)
+            challenge_token = create_mfa_challenge_token(str(user.id), user.tenant_id, str(outlet_uuid) if outlet_uuid else None)
             await _log_sign_in(db, request, user.tenant_id, user, login_name, "mfa_challenge")
             await db.commit()
             return ok(
@@ -292,7 +309,7 @@ async def login(request: Request, payload: dict[str, Any] = Body(...), db: Async
 
 async def _ask_for_own_password(db: AsyncSession, user: User, mfa_verified: bool, outlet_id: uuid.UUID | None) -> dict[str, Any]:
     await db.commit()
-    token = create_password_change_token(str(user.id), user.password_hash, mfa_verified, str(outlet_id) if outlet_id else None)
+    token = create_password_change_token(str(user.id), user.tenant_id, user.password_hash, mfa_verified, str(outlet_id) if outlet_id else None)
     return ok({"password_change_required": True, "change_token": token, "login_name": user.login_name})
 
 
@@ -522,7 +539,7 @@ async def setup_totp_2fa(ctx: CurrentUserContext = Depends(get_current_user), db
     return ok(
         {
             "secret": secret,
-            "otpauth_uri": get_totp_uri(secret, ctx.user.login_name),
+            "otpauth_uri": get_totp_uri(secret, ctx.user.login_name, workspace(db).name),
             "mfa_enabled": ctx.user.mfa_enabled,
         }
     )
@@ -546,6 +563,7 @@ async def enable_totp_2fa(
     await db.commit()
     new_access = create_access_token(
         subject=str(ctx.user.id),
+        tenant_id=ctx.tenant_id,
         extra_claims={
             "sid": str(ctx.session_id) if ctx.session_id else None,
             "outlet_id": str(ctx.active_outlet_id) if ctx.active_outlet_id else None,

@@ -10,6 +10,7 @@ from app.api.v1.auth import _aware, _issue_session_bundle, _log_sign_in
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import AppError
+from app.core.tenancy import host_name
 from app.models.iam_mnu_prc import Grant, User
 from app.schemas.common import ok
 from app.services.common import record_audit_event
@@ -19,8 +20,8 @@ router = APIRouter(tags=["M01 Auth & Account"])
 
 def _allowed(request: Request) -> bool:
     """nginx sets the header on every request, so nobody on the network can add it. The host name keeps other web sites out."""
-    host = request.headers.get("host", "").rsplit(":", 1)[0]
-    return settings.QUICK_LOGIN and request.headers.get("x-from-this-computer") == "1" and host in ("localhost", "127.0.0.1")
+    host = host_name(request.headers.get("host", ""))
+    return settings.QUICK_LOGIN and request.headers.get("x-from-this-computer") == "1" and (host in ("localhost", "127.0.0.1") or host.endswith(".localhost"))
 
 
 async def _people(db: AsyncSession) -> list[User]:

@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
+from app.core.tenancy import current_tenant_id
 from app.core.exceptions import AppError
 from app.models.iam_mnu_prc import MessageChannel, MessageDelivery, Notification, Outlet
 
@@ -376,12 +377,13 @@ def _utc(value: datetime) -> datetime:
 
 
 async def run_messaging(sessions: async_sessionmaker[AsyncSession], now: datetime | None = None) -> int:
-    """Queue new alerts for every channel that is on, then send what is due. Returns the number of messages tried."""
+    """For the one company of these sessions: queue new alerts for every channel that is on, then send what is due. Returns the number of messages tried."""
     if not settings.MESSAGING_ENABLED:
         return 0
     now = now or datetime.now(timezone.utc)
     tried = 0
     async with sessions() as db:
+        current_tenant_id(db)
         # A message cut off by a restart may have arrived: it is reported, not repeated.
         lost = (await db.execute(select(MessageDelivery).where(MessageDelivery.status == "sending", MessageDelivery.updated_at < now - timedelta(minutes=10)))).scalars().all()
         for message in lost:

@@ -36,6 +36,7 @@ export interface AuthContextValue {
   canViewCost: boolean;
   canViewDeliveryPii: boolean;
   mfaVerified: boolean;
+  needsSecondFactor: boolean;
   outlets: OutletRecord[];
   terminals: any[];
   activeOutletId: string | null;
@@ -62,7 +63,9 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const PUBLIC_PATHS = ["/login", "/pickup-board"];
+const PUBLIC_PATHS = ["/login", "/pickup-board", "/invitation", "/platform"];
+// BR-AUT-03: until the second factor is set up, the server answers these roles only on their account page
+const SECOND_FACTOR_ROLES = ["OWN", "ADM", "FIN"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -179,13 +182,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshMe();
   }, [refreshMe]);
 
+  const needsSecondFactor = Boolean(user && tenant?.require_admin_2fa && !mfaVerified && roles.some((r) => SECOND_FACTOR_ROLES.includes(r)));
+
   useEffect(() => {
     if (loading) return;
     const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
     if (!user && !isPublic) {
       router.replace("/login");
+    } else if (needsSecondFactor && !isPublic && pathname !== "/account") {
+      router.replace("/account");
     }
-  }, [loading, user, pathname, router]);
+  }, [loading, user, needsSecondFactor, pathname, router]);
 
   // SEC-10: Inactive terminal auto-lock preserving server-side check
   useEffect(() => {
@@ -264,6 +271,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canViewCost,
       canViewDeliveryPii,
       mfaVerified,
+      needsSecondFactor,
       outlets,
       terminals,
       activeOutletId,
@@ -295,6 +303,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canViewCost,
       canViewDeliveryPii,
       mfaVerified,
+      needsSecondFactor,
       outlets,
       terminals,
       activeOutletId,

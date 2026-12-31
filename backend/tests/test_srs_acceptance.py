@@ -105,7 +105,7 @@ async def test_02_iam_outlets_terminals_2fa_suspension_and_grant_expiry(client_a
         await ac.post(
             "/api/v1/users",
             headers=_hdr(tok, pp01_id),
-            json={"login_name": "temp_cover", "full_name": "Cover Staff", "password": "Admin@2026!"},
+            json={"login_name": "temp_cover", "full_name": "Cover Staff", "password": "cover-staff-2026"},
         )
     ).json()["data"]
     expired_instant = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
@@ -116,7 +116,7 @@ async def test_02_iam_outlets_terminals_2fa_suspension_and_grant_expiry(client_a
             json={"user_id": temp_u["id"], "outlet_id": pp01_id, "role_code": "WAIT", "valid_until": expired_instant},
         )
     ).json()["data"]
-    first = (await ac.post("/api/v1/auth/login", json={"login_name": "temp_cover", "password": "Admin@2026!"})).json()["data"]
+    first = (await ac.post("/api/v1/auth/login", json={"login_name": "temp_cover", "password": "cover-staff-2026"})).json()["data"]
     assert first["password_change_required"] and "access_token" not in first
     own = await ac.post("/api/v1/auth/first-password", json={"change_token": first["change_token"], "new_password": "Cover#Own2026"})
     cover_login = own.json()["data"]

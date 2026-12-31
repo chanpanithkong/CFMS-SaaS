@@ -4,7 +4,7 @@ const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'CFMS-BMC Front Office',
+    name: 'Café Front Office',
     short_name: 'Café Front Office',
     description: 'Tables, orders, kitchen queue and payments on a tablet or phone.',
     id: base || '/',

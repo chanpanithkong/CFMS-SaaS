@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rbac import DEFAULT_RBAC_MATRIX, MODULES, ROLE_DEFINITIONS
+from app.core.config import settings
 from app.core.security import DEMO_PASSWORD, hash_password
 from app.models.bil_pay_fin import CashEntry, Check, CheckLine, FxRate, Receipt, Shift, Tender
 from app.models.flr_ord_kds import Area, DiningTable, LineOption, Order, OrderLine, Station, TableSession, Ticket, TicketItem
@@ -23,6 +24,8 @@ from app.models.iam_mnu_prc import (
     User,
     Variant,
 )
+from app.core.tenancy import enter_tenant
+from app.models.platform import LifecycleEvent, TenantDomain
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
     ChannelOrder,
     Component,
@@ -48,6 +51,7 @@ from app.services.common import compute_trading_date, post_balanced_journal, rec
 
 
 async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
+    """The demonstration company. Never part of a real workspace (BR-TEN-02)."""
     existing_tenant = (await db.execute(select(Tenant).where(Tenant.code == "ICTBMC"))).scalar_one_or_none()
     if existing_tenant is not None:
         return {"status": "already_seeded", "tenant_id": str(existing_tenant.id)}
@@ -60,6 +64,8 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         code="ICTBMC",
         name="ICT BMC Café & Restaurant Group",
         name_km="ក្រុមហ៊ុន ICT BMC កាហ្វេ និងភោជនីយដ្ឋាន",
+        legal_name="ICT BMC Café & Restaurant Group Co., Ltd.",
+        tax_status="registered",
         tax_id="K001-202600889",
         phone="+855 23 999 888",
         email="ops@ictbmc-cafe.com.kh",
@@ -70,11 +76,20 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         secondary_currency="KHR",
         usd_to_khr_rate=Decimal("4000.0000"),
         cashier_discount_ceiling=Decimal("1.0000"),
+        receipt_footer_en="Thank you for dining with ICT BMC Café!",
+        receipt_footer_km="សូមអរគុណសម្រាប់ការអញ្ជើញមកពិសារ!",
+        # Test accounts sign in without an authenticator app; a real workspace starts with True
+        require_admin_2fa=False,
+        status="active",
+        live_at=now,
     )
     db.add(tenant)
     await db.flush()
+    await enter_tenant(db, tenant.id)
+    db.add(TenantDomain(tenant_id=tenant.id, hostname=f"ictbmc.{settings.BASE_DOMAIN}", verified_at=now, is_primary=True))
+    db.add(LifecycleEvent(tenant_id=tenant.id, to_status="active", reason_code="client_request", note="Demonstration company", effective_at=now))
 
-    # 2. Role Permissions (all 12 SRS roles x 16 modules)
+    # 2. Role Permissions (all roles x all modules)
     for role in ROLE_DEFINITIONS:
         rc = role["code"]
         for mod in MODULES:

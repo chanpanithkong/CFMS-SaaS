@@ -2,7 +2,7 @@
 
 The app the staff use on a tablet or phone: tables, orders, the kitchen queue, payments and the cash drawer. It uses the same accounts, permissions and data as the back office, in English and Khmer.
 
-Open it at **http://localhost:8081/frontoffice** once `docker compose up -d --build` has run. On a tablet, use the `https://` address that `ops/setup.ps1` shows instead of `localhost`, and "Add to home screen" to open it like an app.
+Open it at **http://&lt;workspace&gt;.localhost:8082/frontoffice** once `docker compose up -d --build` has run. On a tablet, use the `https://` address that `ops/setup.ps1` shows instead of `localhost`, and "Add to home screen" to open it like an app.
 
 ## Who sees what
 
@@ -84,11 +84,11 @@ Tap **Sold out** on the order or kitchen screen, then tap what ran out. Servers,
 
 ```powershell
 npm install
-$env:API_ORIGIN = "http://localhost:8081"
+$env:API_ORIGIN = "http://127.0.0.1:8010"   # a backend started with TRUST_FORWARDED_HOST=true
 npm run dev
 ```
 
-Then open http://localhost:3001. `npm run lint` checks the types and that every phrase has Khmer text in `src/lib/km.ts`.
+Then open `http://<workspace>.localhost:3001`. `npm run lint` checks the types and that every phrase has Khmer text in `src/lib/km.ts`.
 
 | Folder | Contents |
 |---|---|

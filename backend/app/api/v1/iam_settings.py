@@ -70,6 +70,7 @@ async def _new_grant(db: AsyncSession, ctx: CurrentUserContext, user_id: Any, ou
     uid, oid, role = uuid.UUID(str(user_id)), uuid.UUID(str(outlet_id)), str(role_code).upper()
     if role not in ROLE_CODES:
         raise AppError(422, "INVALID_ROLE", f"Unknown role '{role}'.")
+    _only_owner_appoints_owner(ctx, role)
     if (await db.execute(select(User.id).where(User.id == uid))).first() is None:
         raise AppError(404, "USER_NOT_FOUND", "User not found.")
     if (await db.execute(select(Outlet.id).where(Outlet.id == oid))).first() is None:
@@ -83,8 +84,15 @@ async def _new_grant(db: AsyncSession, ctx: CurrentUserContext, user_id: Any, ou
     return grant
 
 
+def _only_owner_appoints_owner(ctx: CurrentUserContext, *roles: str) -> None:
+    """BR-AUT-04: nobody gives or takes a role with more rights than their own."""
+    if "OWN" in roles and "OWN" not in ctx.role_codes:
+        raise AppError(403, "OWNER_ROLE", "Only an owner of the company can change who is an owner.")
+
+
 def _protect_own_admin_role(ctx: CurrentUserContext, grant: Grant) -> None:
-    if grant.user_id == ctx.user.id and grant.role_code == "ADM":
+    _only_owner_appoints_owner(ctx, grant.role_code)
+    if grant.user_id == ctx.user.id and grant.role_code in ("OWN", "ADM"):
         raise AppError(409, "OWN_ADMIN_ROLE", "Another administrator must change your own administrator role.")
 
 
@@ -138,7 +146,7 @@ async def create_outlet(
     db.add(outlet)
     await db.flush()
     # Auto-grant creator ADM & LEAD on the newly created outlet
-    for rc in ("ADM", "LEAD"):
+    for rc in ("ADM", "LEAD", *(["OWN"] if "OWN" in ctx.role_codes else [])):
         db.add(Grant(tenant_id=ctx.tenant_id, user_id=ctx.user.id, outlet_id=outlet.id, role_code=rc, active=True))
     await record_audit_event(db, ctx.tenant_id, ctx.user.login_name, "OUTLET_CREATED", str(outlet.id), serialize_model(outlet), outlet_id=outlet.id)
     await db.commit()
@@ -410,7 +418,7 @@ async def create_user(
         login_name=lname,
         full_name=str(payload.get("full_name") or lname),
         full_name_km=str(payload.get("full_name_km") or ""),
-        email=str(payload.get("email") or f"{lname}@ictbmc-cafe.com.kh"),
+        email=str(payload.get("email") or ""),
         password_hash=hash_password(raw_pw),
         must_change_password=True,
         enabled=bool(payload.get("enabled", True)),
@@ -611,6 +619,7 @@ async def update_grant(
         g.role_code = str(payload["role_code"]).upper()
         if g.role_code not in ROLE_CODES:
             raise AppError(422, "INVALID_ROLE", f"Unknown role '{g.role_code}'.")
+        _only_owner_appoints_owner(ctx, g.role_code)
     if "valid_until" in payload:
         g.valid_until = _parse_time(payload["valid_until"])
         if g.valid_until and g.valid_until <= (g.valid_from if g.valid_from.tzinfo else g.valid_from.replace(tzinfo=timezone.utc)):
@@ -690,9 +699,16 @@ async def update_tenant_profile(
     tenant = (await db.execute(select(Tenant).where(Tenant.id == ctx.tenant_id))).scalar_one()
     if payload.get("require_admin_2fa") and not ctx.mfa_verified:
         raise AppError(409, "MFA_SETUP_FIRST", "Set up two-factor sign-in for yourself first; otherwise you lock yourself out.")
+    if payload.get("require_admin_2fa") is False and tenant.require_admin_2fa:
+        raise AppError(409, "SECURITY_MINIMUM", "Two-factor sign-in for owners, administrators and finance is the minimum and cannot be switched off.")
+    if payload.get("tax_status") not in (None, "", "registered", "not_registered"):
+        raise AppError(422, "VALIDATION_ERROR", "The tax status is registered or not_registered.")
+    complete = not tenant.missing_profile_fields()
     for f in (
         "name",
         "name_km",
+        "legal_name",
+        "tax_status",
         "tax_id",
         "phone",
         "email",
@@ -708,6 +724,8 @@ async def update_tenant_profile(
     ):
         if f in payload and payload[f] is not None:
             setattr(tenant, f, payload[f])
+    if not tenant.name.strip() or (complete and tenant.missing_profile_fields()):
+        raise AppError(422, "PROFILE_INCOMPLETE", "Receipts need these details. They can be changed, but not removed.", details={"missing": tenant.missing_profile_fields() or ["name"]})
     if "usd_to_khr_rate" in payload and payload["usd_to_khr_rate"] is not None:
         rate = Decimal(str(payload["usd_to_khr_rate"]))
         if rate <= 0:
@@ -853,9 +871,10 @@ async def mark_notification_read(
     n = (
         await db.execute(select(Notification).where(Notification.id == notification_id, *_my_notifications(ctx)))
     ).scalar_one_or_none()
-    if n:
-        n.is_read = True
-        await db.commit()
+    if n is None:
+        raise AppError(404, "NOT_FOUND", "Notification not found.")
+    n.is_read = True
+    await db.commit()
     return ok({"read": True})
 
 
@@ -955,7 +974,7 @@ async def system_health_dashboard(ctx: CurrentUserContext = Depends(require_perm
         {
             "status": "healthy",
             "version": settings.VERSION,
-            "srs_baseline": "ICTBMC-FBPOS-SRS-2026-001",
+            "srs_baseline": "ICTBMC-FBPOS-SAAS-SRS",
             "row_counts": counts,
             "sequences": [
                 {"outlet_code": s.outlet_code, "doc_type": s.doc_type, "period_key": s.period_key, "current_value": s.current_value}
@@ -986,7 +1005,7 @@ async def export_logical_backup(
     ings = (await db.execute(select(Ingredient).where(Ingredient.tenant_id == ctx.tenant_id))).scalars().all()
     snapshot = {
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "srs_id": "ICTBMC-FBPOS-SRS-2026-001",
+        "srs_id": "ICTBMC-FBPOS-SAAS-SRS",
         "tenant_id": str(ctx.tenant_id),
         "outlets": [serialize_model(o) for o in outlets],
         "menu_items": [serialize_model(m) for m in items],
@@ -999,5 +1018,5 @@ async def export_logical_backup(
     return Response(
         content=body,
         media_type="application/json",
-        headers={"Content-Disposition": 'attachment; filename="cfms_bmc_logical_backup.json"'},
+        headers={"Content-Disposition": 'attachment; filename="company_data_export.json"'},
     )

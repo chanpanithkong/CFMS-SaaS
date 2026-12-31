@@ -12,7 +12,7 @@ const notoKhmer = Noto_Sans_Khmer({ subsets: ['khmer'], variable: '--font-khmer'
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export const metadata: Metadata = {
-  title: 'CFMS-BMC Front Office',
+  title: 'Café Front Office',
   description: 'Tables, orders, kitchen queue and payments on a tablet or phone.',
   icons: { icon: `${base}/icon.svg`, apple: `${base}/icon-192.png` },
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Front Office' },

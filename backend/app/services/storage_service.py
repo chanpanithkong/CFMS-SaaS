@@ -88,9 +88,10 @@ def _get_s3_client(endpoint: str | None = None):
     )
 
 
-def store_object(entity_type: str, filename: str, content_type: str, data: bytes) -> tuple[str, bool]:
+def store_object(tenant_id: uuid.UUID, entity_type: str, filename: str, content_type: str, data: bytes) -> tuple[str, bool]:
     ext = Path(filename).suffix.lower()
-    object_key = f"{entity_type}/{uuid.uuid4().hex}{ext}"
+    # SEC-35: the path starts with the company, so a file can never be mistaken for one of another company
+    object_key = f"{tenant_id}/{entity_type}/{uuid.uuid4().hex}{ext}"
 
     # Always keep a deterministic local private artifact fallback
     local_root = Path(settings.LOCAL_STORAGE_DIR)

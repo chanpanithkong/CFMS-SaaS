@@ -7,9 +7,10 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.tenancy import current_tenant_id
 from app.models.bil_pay_fin import Closing, Shift, Tender
 from app.models.flr_ord_kds import Order, Station, Ticket
-from app.models.iam_mnu_prc import MessageChannel, Notification, Outlet, Tenant
+from app.models.iam_mnu_prc import MessageChannel, Notification, Outlet
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import Ingredient, Location, Lot, Movement, PickupQueue
 from app.services.backups import backup_alert
 from app.services.common import compute_trading_date
@@ -160,11 +161,12 @@ async def check_backups(db: AsyncSession, now: datetime) -> int:
     problem = backup_alert(now)
     if not problem:
         return 0
-    tenants = (await db.execute(select(Tenant.id))).scalars().all()
-    return sum([await _notify(db, t, None, "system", f"Backups need attention ({now.date().isoformat()})", problem, "/settings") for t in tenants])
+    return await _notify(db, current_tenant_id(db), None, "system", f"Backups need attention ({now.date().isoformat()})", problem, "/settings")
 
 
 async def run_checks(db: AsyncSession, now: datetime | None = None, with_stock: bool = True) -> int:
+    """All checks for the one company of this session."""
+    current_tenant_id(db)
     now = now or datetime.now(timezone.utc)
     created = await check_station_backlog(db, now) + await check_pending_tenders(db, now) + await check_low_stock(db, now)
     created += await check_drawer_differences(db, now) + await check_ready_orders(db, now) + await check_backups(db, now)

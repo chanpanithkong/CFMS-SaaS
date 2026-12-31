@@ -22,6 +22,7 @@ from app.models.flr_ord_kds import (
     TicketItem,
 )
 from app.models.iam_mnu_prc import (
+    Tenant,
     Charge,
     MenuItem,
     ModifierGroup,
@@ -46,6 +47,7 @@ from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
     Recipe,
     UsageEvent,
 )
+from app.services.company import refuse_receipt_without_profile
 from app.services.sold_out import is_sold_out
 from app.services.common import (
     compute_trading_date,
@@ -1179,6 +1181,8 @@ async def finalize_settled_check(
     ).scalar_one_or_none()
 
     if existing_rcp is None:
+        company = (await db.execute(select(Tenant).where(Tenant.id == check.tenant_id))).scalar_one()
+        refuse_receipt_without_profile(company)
         rcp_no = await next_document_number(
             db,
             check.tenant_id,
@@ -1196,6 +1200,13 @@ async def finalize_settled_check(
             )
         ).scalars().all()
         snapshot = {
+            # BR-TEN-02: a receipt names the company that sold, as it was called on that day
+            "company": company.legal_name,
+            "company_address": company.address,
+            "company_phone": company.phone,
+            "company_tax_id": company.tax_id if company.tax_status == "registered" else "",
+            "footer_en": company.receipt_footer_en,
+            "footer_km": company.receipt_footer_km,
             "outlet_code": outlet.code,
             "outlet_name": outlet.name,
             "outlet_name_km": outlet.name_km,

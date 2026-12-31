@@ -53,11 +53,11 @@ async def test_alert_goes_out_once_and_only_new_ones(api, net):
     calls, _ = net
     await alert(api)
     await api.call("PUT", "/settings/message-channels/telegram", json=TELEGRAM)
-    assert await messaging.run_messaging(api.sessions) == 0, "alerts from before are not sent"
+    assert await messaging.run_messaging(await api.company()) == 0, "alerts from before are not sent"
     await alert(api)
     await alert(api, category="payment")
-    assert await messaging.run_messaging(api.sessions) == 1
-    assert await messaging.run_messaging(api.sessions) == 0
+    assert await messaging.run_messaging(await api.company()) == 1
+    assert await messaging.run_messaging(await api.company()) == 0
     assert len(calls) == 1 and str(calls[0].url) == f"https://api.telegram.org/bot{TOKEN}/sendMessage"
     assert json.loads(calls[0].content)["chat_id"] == "-1001234567890"
     assert [m.status for m in await log(api)] == ["sent"]
@@ -79,7 +79,7 @@ async def test_failed_message_is_retried_then_given_up(api, net):
     await alert(api)
     now = datetime.now(timezone.utc)
     for _ in range(8):
-        await messaging.run_messaging(api.sessions, now)
+        await messaging.run_messaging(await api.company(), now)
         now += timedelta(hours=2)
     message = (await log(api))[0]
     assert len(calls) == 5 and message.status == "failed"
@@ -87,7 +87,7 @@ async def test_failed_message_is_retried_then_given_up(api, net):
     # A refused key is not tried again
     state["status"] = 401
     await alert(api)
-    await messaging.run_messaging(api.sessions)
+    await messaging.run_messaging(await api.company())
     assert (await log(api))[-1].status == "failed" and len(calls) == 6
 
 
@@ -95,11 +95,11 @@ async def test_interrupted_message_is_reported_not_repeated(api, net):
     calls, _ = net
     await api.call("PUT", "/settings/message-channels/telegram", json=TELEGRAM)
     await alert(api)
-    await messaging.run_messaging(api.sessions)
+    await messaging.run_messaging(await api.company())
     async with api.sessions() as db:
         await db.execute(update(MessageDelivery).values(status="sending", updated_at=datetime.now(timezone.utc) - timedelta(hours=1)))
         await db.commit()
-    await messaging.run_messaging(api.sessions)
+    await messaging.run_messaging(await api.company())
     assert (await log(api))[0].status == "failed" and len(calls) == 1
 
 
@@ -152,7 +152,7 @@ async def test_nothing_leaves_a_restored_copy(api, net, monkeypatch):
     await api.call("PUT", "/settings/message-channels/telegram", json=TELEGRAM)
     await alert(api)
     monkeypatch.setattr(settings, "MESSAGING_ENABLED", False)
-    assert await messaging.run_messaging(api.sessions) == 0
+    assert await messaging.run_messaging(await api.company()) == 0
     assert (await api.post("/settings/message-channels/telegram/test"))[0]["status"] == "failed"
     assert calls == []
 

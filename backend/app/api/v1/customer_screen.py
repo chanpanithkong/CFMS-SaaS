@@ -135,7 +135,7 @@ async def remove_screen(screen_id: uuid.UUID, ctx: CurrentUserContext = Depends(
 async def _change_khqr(db: AsyncSession, ctx: CurrentUserContext, raw: bytes | None) -> dict[str, Any]:
     outlet = (await db.execute(select(Outlet).where(Outlet.id == target_outlet_id(ctx, {})))).scalar_one()
     before = outlet.khqr_picture
-    outlet.khqr_picture = await run_in_threadpool(save_photo, raw, True) if raw is not None else None
+    outlet.khqr_picture = await run_in_threadpool(save_photo, ctx.tenant_id, raw, True) if raw is not None else None
     outlet.row_version += 1
     # The old picture stays stored: money may have gone to it, so it must remain possible to look at
     await record_audit_event(

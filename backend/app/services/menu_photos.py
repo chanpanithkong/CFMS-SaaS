@@ -6,6 +6,7 @@ receipts and documents stay private attachments (SEC-24).
 """
 from io import BytesIO
 import re
+import uuid
 import warnings
 
 from PIL import Image, ImageOps
@@ -46,23 +47,30 @@ def _draw(raw: bytes, whole: bool) -> bytes:
         raise AppError(422, "INVALID_PHOTO", "This file is not a JPG, PNG or WebP picture.") from exc
 
 
-def save_photo(raw: bytes, whole: bool = False) -> str:
+def save_photo(tenant_id: uuid.UUID, raw: bytes, whole: bool = False) -> str:
     """`whole` keeps every part of the picture and stays sharp, for a code that phones scan."""
     if len(raw) > MAX_UPLOAD_BYTES:
         raise AppError(413, "PHOTO_TOO_LARGE", "The picture is larger than 15 MB.")
-    key, _ = store_object(FOLDER, "photo.webp", "image/webp", _draw(raw, whole))
-    return key.removeprefix(f"{FOLDER}/").removesuffix(".webp")
+    key, _ = store_object(tenant_id, FOLDER, "photo.webp", "image/webp", _draw(raw, whole))
+    return key.removeprefix(f"{tenant_id}/{FOLDER}/").removesuffix(".webp")
 
 
-def _key(name: str) -> str:
+def _key(tenant_id: uuid.UUID, name: str) -> str:
     if not _NAME.fullmatch(name):
         raise AppError(404, "NOT_FOUND", "Picture not found.")
-    return f"{FOLDER}/{name}.webp"
+    return f"{tenant_id}/{FOLDER}/{name}.webp"
 
 
-def read_photo(name: str) -> bytes:
-    return read_object_bytes(_key(name))
+def read_photo(tenant_id: uuid.UUID, name: str, older: bool = False) -> bytes:
+    """`older`: this company uses the picture, and it may have been saved before the paths named the company."""
+    key = _key(tenant_id, name)
+    try:
+        return read_object_bytes(key)
+    except AppError:
+        if not older:
+            raise
+        return read_object_bytes(key.removeprefix(f"{tenant_id}/"))
 
 
-def delete_photo(name: str) -> None:
-    delete_object(_key(name))
+def delete_photo(tenant_id: uuid.UUID, name: str) -> None:
+    delete_object(_key(tenant_id, name))

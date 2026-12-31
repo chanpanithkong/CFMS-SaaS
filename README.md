@@ -1,15 +1,37 @@
-# ICT BMC Café & Food & Beverage POS (`CFMS-BMC` v1.0)
+# Café & Food & Beverage POS, many companies (`CFMS-SaaS`)
 
-Enterprise bilingual (**English / ខ្មែរ**) multi-outlet Café, Quick-Service, and Full-Service Restaurant POS & Back-Office platform built to the **`ICTBMC-FBPOS-SRS-2026-001`** Software Requirements Specification (`docs/ICT_BMC_Cafe_and_Food_Beverage_POS_SRS_v1.0.md`).
+One installation, many café and restaurant companies, each with its own outlets, staff, menu and data. English and Khmer. It follows the SaaS specification in [`docs/`](docs/ICT_BMC_Cafe_and_Food_Beverage_POS_SaaS_SRS_v1.0.md).
+
+**State: phase 1 of 5, the SaaS foundation.** Not built yet, among others: billing and plan limits, support access, own domains, online sign-up, password reset by e-mail and offline trading. [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) lists what is done, partial and open.
+
+---
+
+## Companies and addresses
+
+| Address | Who | What |
+|---|---|---|
+| `<workspace>.BASE_DOMAIN` | Staff of one company | Back office; the front office is at `/frontoffice` |
+| `PLATFORM_HOST` + `/platform` | The team that runs the platform | Create, suspend and close companies; platform users; audit and separation checks |
+| Any other address | | "There is no page at this address" |
+
+On your own computer both work without any set-up: `http://lotus.localhost:8082` and `http://platform.localhost:8082/platform`.
+
+- **The address decides the company** before anybody signs in. The same login name may exist in every company, and a sign-in of one company is refused at another.
+- **PostgreSQL enforces the separation** as well as the application: forced row-level security on every company table, with two database roles that own nothing and cannot switch it off. A forgotten filter in the code returns nothing instead of another company's data.
+- **A new company starts empty.** Its owner gets an invitation link, sets up two-factor sign-in, fills in the company details and follows the checklist under *Outlets & Staff > Company & Go-Live*. No receipt is printed before the company details are complete.
+
+**On the internet** set `BASE_DOMAIN=pos.example.com` and `PLATFORM_HOST=console.example.com`, point the DNS records `*.pos.example.com` and `console.example.com` at the server, and use a wildcard certificate.
+
+**One company on its own server:** `DEPLOYMENT_MODE=dedicated` and `DEDICATED_WORKSPACE=<company code>`. Every address, also a plain IP address on the café's network, then opens that company.
 
 ---
 
 ## Key Capabilities
 
-- **16 End-to-End SRS Modules (`M01`–`M16`) & 72 PostgreSQL Tables:** All 136 functional requirements (`FR-001`–`FR-136`) have an automated acceptance test. Security, performance and integration items that are partial or deferred are listed in [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md).
+- **16 End-to-End SRS Modules (`M01`–`M16`):** All 136 functional requirements (`FR-001`–`FR-136`) of the single-company specification have an automated acceptance test.
 - **Dual-Currency Cambodia Operations (`USD` & `KHR`):** Snapshot exchange rate (`$1 = 4,000 ៛`), separate `USD` and `KHR` register drawer shifts, exact minor-unit bill splitting (`$10.00 / 3 -> $3.33 + $3.33 + $3.34`), KHQR provider webhook ingestion, and `04:00` `Asia/Phnom_Penh` trading-day cutoff rollover.
 - **Live KDS, Expediter & Sanitized Public Pickup Board:** Deduplicated station routing (`Bar`, `Hot Kitchen`, `Pastry`), mandatory dietary/allergy acknowledgment gate, atomic `FEFO` lot ingredient deduction on ticket start (with oat milk / extra shot recipe deltas), and PII-free public pickup screen.
-- **12-Role × 16-Module RBAC, TOTP 2FA & Immutable Audit:** Half-open `[valid_from, valid_until)` temporary grants, paired terminal enforcement, idle POS lock screen, independent supervisor override approvals, secret-redacting `audit_events`, binary magic-byte file verification (`.jpg`, `.png`, `.webp`, `.pdf`), and 15-minute AWS SigV4 presigned MinIO URLs.
+- **13-Role × 17-Module RBAC, TOTP 2FA & Immutable Audit:** Half-open `[valid_from, valid_until)` temporary grants, paired terminal enforcement, idle POS lock screen, independent supervisor override approvals, secret-redacting `audit_events`, binary magic-byte file verification (`.jpg`, `.png`, `.webp`, `.pdf`), and 15-minute AWS SigV4 presigned MinIO URLs.
 - **18 SRS Reports (`RPT-01`–`RPT-18`) & Balanced Double-Entry GL:** A4 PDF (`ReportLab`), 80mm thermal receipts, native `.xlsx` (`openpyxl`) exports, and live balanced General Ledger (`101`–`503`).
 - **Full Bilingual `EN / KM` UI & Hardware Scanner Support:** Instant English/Khmer Unicode switching (some notices and server error messages are still English), custom portal-rendered dropdowns (zero native OS `<select>` popups), light/dark themes, and `<50ms` HID keyboard-wedge barcode scanning.
 
@@ -18,26 +40,26 @@ Enterprise bilingual (**English / ខ្មែរ**) multi-outlet Café, Quick-S
 ## Architecture & Repository Layout
 
 ```text
-CFMS-BMC/
+CFMS-SaaS/
 ├── backend/                     # FastAPI + Async SQLAlchemy 2.0 + Alembic + ReportLab/OpenPyXL
-│   ├── alembic/                 # Baseline migration (72 tables) and later changes
+│   ├── alembic/                 # Migrations; 0009 turns one company into many
 │   ├── app/
-│   │   ├── api/v1/              # Modular REST routers across all 16 SRS modules
-│   │   ├── core/                # Settings, AsyncEngine, JWT/TOTP 2FA, 12-role RBAC matrix
-│   │   ├── models/              # 64 SRS domain tables + 8 enterprise support tables
+│   │   ├── api/v1/              # Modular REST routers across the 16 SRS modules, workspace.py and platform.py
+│   │   ├── core/                # Settings, AsyncEngine, sign-in, 13-role RBAC matrix, tenancy.py, rls.py
+│   │   ├── models/              # SRS tables, platform.py for the control plane
 │   │   ├── schemas/             # Standardized ok() / error envelope serializers
 │   │   └── services/            # POS pricing/split/FEFO engine, PDF/XLSX reports, MinIO, seeder
 │   └── tests/                   # One test per acceptance criterion (test_ac_*.py) + end-to-end flows
 ├── frontend/                    # Next.js 15 App Router (output: "standalone") + Tailwind CSS
 │   └── src/
-│       ├── app/                 # Executive dashboard, POS/KDS/Billing/Shift/Stock workspaces & 16 modules
+│       ├── app/                 # Executive dashboard, POS/KDS/Billing/Shift/Stock workspaces & 16 modules, /platform console
 │       ├── components/          # AppShell, AuthProvider, custom UI primitives, 3-view RBAC Matrix
 │       └── lib/                 # API client, HID barcode hook, bilingual EN/KM dictionary (km.json)
 ├── frontoffice/                 # Next.js 16 app for tablets and phones: tables, orders, kitchen queue, payments
 ├── nginx/
 │   ├── nginx.conf               # Local HTTP reverse proxy (:80 -> frontend, frontoffice and backend)
 │   └── nginx.tls.conf           # Production TLS 1.2/1.3 + HSTS blueprint
-├── docs/                        # SRS v1.0, TRACEABILITY.md and BUILD_PLAN.md
+├── docs/                        # SaaS SRS v1.0 and TRACEABILITY.md
 ├── .env.example                 # Root Docker & application environment template
 ├── ops/                         # Set-up, backup job and restore script
 └── docker-compose.yml           # postgres, pg_backup, minio, backend, frontend, frontoffice, nginx
@@ -53,30 +75,33 @@ CFMS-BMC/
    ```
    Elsewhere: copy `.env.example` to `.env`, fill in the empty secrets, run `docker compose build`, make the certificate with `docker compose run --rm --no-deps -v ./nginx/certs:/certs backend python -m app.make_certificate /certs <address of this computer>`, then `docker compose up -d`.
 
-2. **Choose the administrator's password.** Nobody can sign in before that:
+2. **Create the first platform administrator.** It asks for a password; the authenticator app is set up at the first sign-in:
    ```bash
-   docker compose exec backend python -m app.set_password admin
+   docker compose exec backend python -m app.platform_admin <e-mail address> "<full name>"
    ```
-   Then give each person a temporary password in **Staff Accounts > New Password**. They choose their own at the first sign-in.
+   Then open the console, choose **New Company**, and send the invitation link to the owner. The owner creates the staff accounts.
+
+   Somebody of a company who is locked out: `docker compose exec backend python -m app.set_password <company code> <login name>`.
 
 3. **Open the live services:**
 
    | Service | URL | Notes |
    |---|---|---|
-   | **Web Application (nginx)** | http://localhost:8081 on this computer, `https://<its address>:8443` on others | The only entrance: UI, `/api/v1`, `/health/ready` and stored files |
-   | **Front office** | http://localhost:8081/frontoffice | For tablets and phones on the floor; see `frontoffice/README.md` |
-   | **API documentation** | http://localhost:8081/docs | Swagger, on this computer only |
-   | **PostgreSQL 16** | `localhost:5433`, from this computer only | `cfms` and the password in `.env` (DB: `cfms_bmc`) |
+   | **Web Application (nginx)** | `http://<workspace>.localhost:8082` on this computer, `https://<workspace>.<BASE_DOMAIN>:8444` on others | The only entrance: UI, `/api/v1`, `/health/ready` and stored files |
+   | **Front office** | the same address + `/frontoffice` | For tablets and phones on the floor; see `frontoffice/README.md` |
+   | **Platform console** | http://platform.localhost:8082/platform | For the team that runs the platform |
+   | **API documentation** | http://localhost:8082/docs | Swagger, on this computer only |
+   | **PostgreSQL 16** | `localhost:5434`, from this computer only | `cfms` and the password in `.env` (DB: `cfms_bmc`) |
 
 ---
 
 ### Quick sign-in while testing
 
-`QUICK_LOGIN=true` in `.env`, then `docker compose up -d backend`, shows one button per account on both sign-in pages. They sign in **without a password**, but only at `http://localhost:8081` on the computer that runs the system; no other device can use them. Set it back to `false` before real use.
+`QUICK_LOGIN=true` in `.env`, then `docker compose up -d backend`, shows one button per account on both sign-in pages. They sign in **without a password**, but only at `http://<workspace>.localhost:8082` on the computer that runs the system; no other device can use them. Set it back to `false` before real use.
 
 ### Tablets and phones: trust the café's certificate once
 
-The system makes its own certificate, so each device asks about it until it trusts it. On the device, open `https://<address of the computer>:8443/cafe-certificate.crt`, then:
+The system makes its own certificate, so each device asks about it until it trusts it. On the device, open `https://<address of the computer>:8444/cafe-certificate.crt`, then:
 
 - **Android:** Settings > Security > Encryption & credentials > Install a certificate > CA certificate.
 - **iPad and iPhone:** install the downloaded profile in Settings, then switch it on in General > About > Certificate Trust Settings.
@@ -88,7 +113,7 @@ The certificate is valid only for this computer and private network addresses. `
 
 ## Demo Staff Accounts
 
-When `AUTO_SEED=true`, the platform seeds two outlets (`PP01` BKK1 Flagship Café and `SR01` Siem Reap Riverside), paired terminals, menu items, modifiers, recipes, FEFO lots, worked orders, and **11 role-specific accounts** (all using password `Admin@2026!`). **That password is public, so it works only with `ALLOW_DEMO_LOGINS=true`**, for development and demos:
+With `DEMO_DATA=true`, the company `ictbmc` is created at `http://ictbmc.localhost:8082` with two outlets (`PP01` BKK1 Flagship Café and `SR01` Siem Reap Riverside), paired terminals, menu items, modifiers, recipes, FEFO lots, worked orders, and **11 role-specific accounts** (all using password `Admin@2026!`). **That password is public, so it works only with `ALLOW_DEMO_LOGINS=true`**, for development and demos. A shared production server refuses demo data:
 
 | Login Name | Role Code | Role Title | Default Outlet |
 |---|---|---|---|
@@ -110,7 +135,7 @@ When `AUTO_SEED=true`, the platform seeds two outlets (`PP01` BKK1 Flagship Caf�
 
 - **QR payments** stay pending until the provider confirms them. No provider is connected, so set `PAYMENT_TEST_MODE=true` in `.env` to have the till confirm them for you. Never do this in production.
 - **Approvals need a second person.** For example, a refund asked for by `cashier` is approved by `supervisor`, and a purchase order by `buyer` is also approved by `supervisor`.
-- **Upgrading an existing database:** migration `20261225_0002` stops if a table or drawer is already open twice. Close one of the two and run it again.
+- **Coming from the single-company version:** back up first. Migration `20261231_0009` keeps the company and all its records and gives it the address `<company code>.BASE_DOMAIN`. This was tested with the demo company, not with a café in use. Migration `20261225_0002` stops if a table or drawer is already open twice. Close one of the two and run it again.
 
 ### One year of sample history
 
@@ -136,7 +161,7 @@ Keys are stored encrypted and never shown again. Set `MESSAGING_ENABLED=false` o
 
 ---
 
-## 16 SRS Modules & Primary Routes
+## Modules & Primary Routes
 
 | Code | Module | Primary Workspaces & Routes |
 |---|---|---|
@@ -156,6 +181,7 @@ Keys are stored encrypted and never shown again. Set `MESSAGING_ENABLED=false` o
 | `M14 / DLV` | Pickup Queue & Delivery Partners | `/pickup-board` (**Public Display**), `/dlv/channel-orders`, `/dlv/partner-settlements` |
 | `M15 / FIN` | Shift Close & Double-Entry GL | `/fin/workspace` (**Close Register**), `/fin/shifts`, `/fin/closings`, `/fin/journals` |
 | `M16 / RPT` | 18 Reports, Audit & Device Jobs | `/reports` (**18 Reports + GL**), `/rpt/report-runs`, `/rpt/audit-events`, `/rpt/device-jobs` |
+| `M17 / TEN` | Company, Checklist & Platform | `/company/onboarding`, `/invitation`, `/platform` |
 
 ---
 
@@ -174,10 +200,15 @@ pip install -r requirements.txt
 python -m alembic history
 
 # Run end-to-end SRS acceptance test suite
-python -m pytest -v
+python -m pytest -q
+
+# The same on PostgreSQL with the real roles and row-level security: run this before a release.
+# Use a server for tests only; the databases cfms_test and cfms_test_seed are deleted and made again.
+TEST_POSTGRES_URL=postgresql://<superuser>@localhost:<port>/postgres python -m pytest -q
 
 # Start local API server
-uvicorn app.main:app --reload --port 8010
+# (TRUST_FORWARDED_HOST=true only here: the pages below pass the address on in another header)
+TRUST_FORWARDED_HOST=true uvicorn app.main:app --reload --port 8010
 ```
 
 ### Frontend (Node.js 22+ & pnpm)
@@ -189,8 +220,8 @@ pnpm install
 # Run TypeScript type-check
 pnpm exec tsc --noEmit
 
-# Start Next.js development server
-pnpm dev
+# Start Next.js development server, then open http://<workspace>.localhost:3000
+BACKEND_INTERNAL_URL=http://127.0.0.1:8010 pnpm dev
 ```
 
 ### Backups and restore
@@ -223,6 +254,4 @@ docker compose exec pg_backup sh /ops/backup.sh test    # practise a restore rig
 docker compose logs pg_backup                           # what it did
 ```
 
-# List verified backup archives
-docker compose exec backend ls -lh /backups
-```
+A backup holds **all** companies, and a restore puts all of them back. Restoring one company alone is not possible yet.

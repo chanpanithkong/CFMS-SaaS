@@ -67,6 +67,12 @@ dump_ok() {
 
 fail() { say "FAILED: $1"; put error "$1"; write_status; return 1; }
 
+# The policies in a backup name the two roles of the application, so a new server needs them first.
+# They cannot sign in until the application starts and sets their passwords (app/db_roles.py).
+ROLES="do \$\$ begin
+  if not exists (select 1 from pg_roles where rolname = 'fbpos_app') then create role fbpos_app nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'fbpos_control') then create role fbpos_control nologin; end if; end \$\$"
+
 file_dirs() { (cd "$DATA" 2>/dev/null && ls -d "minio/$BUCKET" storage 2>/dev/null); }
 
 copy_newest() {
@@ -130,6 +136,7 @@ restore_test() {
   if asp initdb -D $T/data -A trust -U postgres > $T/log 2>&1 \
     && asp pg_ctl -D $T/data -w -l $T/server.log -o "-c listen_addresses= -k $T/sock -c fsync=off -c shared_buffers=64MB" start >> $T/log 2>&1 \
     && asp createdb t >> $T/log 2>&1 \
+    && asp psql -X -q -v ON_ERROR_STOP=1 -c "$ROLES" >> $T/log 2>&1 \
     && asp pg_restore --no-owner --no-acl --exit-on-error -d t $T/in.dump >> $T/log 2>&1; then
     orders=$(asp psql -X -At -c "select count(*) from orders" 2>> $T/log)
   fi
@@ -168,7 +175,7 @@ case "${1:-run}" in
     locked
     dump_ok "$src" || { say "This file is not a complete backup. Nothing was changed."; exit 1; }
     say "reading $f into a new database"
-    adm -q -c "drop database if exists ${DB}_restoring" -c "create database ${DB}_restoring" || exit 1
+    adm -q -c "drop database if exists ${DB}_restoring" -c "create database ${DB}_restoring" -c "$ROLES" || exit 1
     if ! pg_restore --no-owner --no-acl --exit-on-error -j 2 -d "${DB}_restoring" "$src"; then
       adm -q -c "drop database ${DB}_restoring"; say "The restore failed. Nothing was changed."; exit 1
     fi

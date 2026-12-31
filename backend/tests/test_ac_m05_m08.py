@@ -271,7 +271,7 @@ async def test_ac_054_reconnected_screen_keeps_the_original_send(api):
 async def test_unacknowledged_ticket_alerts_the_supervisor(api):
     """FR-046/FR-053: housekeeping raises one alert for a ticket nobody picked up."""
     await paid_latte(api)
-    async with api.sessions() as db:
+    async with (await api.company())() as db:
         later = datetime.now(timezone.utc) + timedelta(minutes=30)
         assert await run_checks(db, later, with_stock=False) >= 1
         await db.commit()
@@ -478,7 +478,7 @@ async def test_unconfirmed_qr_payment_becomes_uncertain(api):
     """NFR-13: a QR payment without an answer is flagged, and a supervisor can verify it by reference."""
     _, check = await ten_dollar_order(api)
     tender = await api.qr(check["id"], 10, "KHQR-LATE")
-    async with api.sessions() as db:
+    async with (await api.company())() as db:
         await run_checks(db, datetime.now(timezone.utc) + timedelta(minutes=30), with_stock=False)
         await db.commit()
     assert (await api.get(f"/tenders/{tender['id']}"))["status"] == "uncertain"

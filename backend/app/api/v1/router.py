@@ -10,14 +10,18 @@ from app.api.v1 import (
     customer_screen,
     front_office,
     iam_settings,
+    platform,
     service_ops,
     supply_chain,
+    workspace,
 )
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(auth_pin.router)
 api_router.include_router(auth_quick.router)
+api_router.include_router(workspace.router)
+api_router.include_router(platform.router)
 api_router.include_router(iam_settings.router)
 api_router.include_router(catalog.router)
 api_router.include_router(service_ops.router)

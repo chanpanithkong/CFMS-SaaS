@@ -4,7 +4,7 @@ import pytest
 from app.core.config import Settings, settings
 
 pytestmark = pytest.mark.asyncio
-HERE = {"X-From-This-Computer": "1", "Host": "localhost:8081"}
+HERE = {"X-From-This-Computer": "1", "Host": "ictbmc.localhost:8081"}
 
 
 async def names(api, headers):
@@ -26,7 +26,9 @@ async def test_signs_in_here_and_nowhere_else(api, monkeypatch):
     assert {"admin", "cashier", "barista"} <= set(await names(api, HERE))
     data = (await enter(api, "cashier", HERE)).json()["data"]
     assert data["access_token"] and data["roles"] == ["CASH"]
-    for headers in ({"Host": "localhost:8081"}, HERE | {"X-From-This-Computer": ""}, HERE | {"Host": "192.168.1.5:8081"}, HERE | {"Host": "evil.example"}):
+    for host in ("192.168.1.5:8081", "evil.example"):
+        assert (await api.client.get("/api/v1/auth/quick-login", headers=HERE | {"Host": host})).status_code == 404, "no company has this address"
+    for headers in ({"Host": "ictbmc.localhost:8081"}, HERE | {"X-From-This-Computer": ""}):
         assert await names(api, headers) == []
         assert (await enter(api, "admin", headers)).status_code == 403
     assert (await enter(api, "nobody", HERE)).status_code == 401

@@ -17,7 +17,7 @@ const FEATURES = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { applySessionBundle, tr } = useAuth();
+  const { applySessionBundle, locale, tr } = useAuth();
 
   const [loginName, setLoginName] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +28,16 @@ export default function LoginPage() {
   const [totpCode, setTotpCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // The address decides which company this is
+  const [workspace, setWorkspace] = useState<{ name: string; name_km: string; suspended: boolean } | null>(null);
+  const [unknown, setUnknown] = useState(false);
+  useEffect(() => {
+    apiFetch("/workspace-lookup/lookup", { method: "POST", skipAuth: true })
+      .then((res) => setWorkspace(res.data))
+      .catch((err) => setUnknown(err?.status === 404));
+  }, []);
+  const company = (locale === "km" && workspace?.name_km) || workspace?.name || "";
 
   // Testing only: empty unless QUICK_LOGIN is on and this is the computer that runs the system
   const [quick, setQuick] = useState<string[]>([]);
@@ -88,6 +98,16 @@ export default function LoginPage() {
     }
   };
 
+  if (unknown) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center">
+        <h1 className="khmer-safe text-2xl font-semibold tracking-tight text-foreground">{tr("There is no page at this address")}</h1>
+        <p className="khmer-safe max-w-sm text-sm text-muted-foreground">{tr("Check the address with your manager.")}</p>
+        <LanguageMenu />
+      </main>
+    );
+  }
+
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-[1.1fr_1fr]">
       <aside className="relative hidden flex-col overflow-hidden bg-[linear-gradient(150deg,oklch(0.3_0.06_175),oklch(0.22_0.045_195))] p-12 text-white lg:flex">
@@ -100,7 +120,7 @@ export default function LoginPage() {
             <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[oklch(0.28_0.055_180)] bg-[oklch(0.78_0.13_80)]" />
           </span>
           <div>
-            <p className="khmer-safe font-semibold tracking-tight">{tr("ICT BMC Café & F&B POS")}</p>
+            <p className="khmer-safe font-semibold tracking-tight">{company}</p>
             <p className="khmer-safe text-xs text-white/70">{tr("Multi-Outlet Café & Restaurant Operations")}</p>
           </div>
         </div>
@@ -127,7 +147,7 @@ export default function LoginPage() {
           <div className="mb-6 flex justify-end">
             <LanguageMenu />
           </div>
-          <p className="khmer-safe mb-8 text-lg font-semibold text-primary lg:hidden">{tr("ICT BMC Café & F&B POS")}</p>
+          <p className="khmer-safe mb-8 text-lg font-semibold text-primary lg:hidden">{company}</p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{tr("Welcome back")}</h1>
           <p className="khmer-safe mb-7 mt-1 text-sm text-muted-foreground">{tr("Sign in with your staff account to continue.")}</p>
 
@@ -138,18 +158,24 @@ export default function LoginPage() {
             </div>
           ) : null}
 
+          {workspace?.suspended ? (
+            <div className="khmer-safe rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs font-medium text-warning">
+              {tr("This workspace is suspended. The owner of the company can contact the provider.")}
+            </div>
+          ) : null}
+
           {changeToken ? (
             <>
               <p className="khmer-safe text-sm text-muted-foreground">
-                {tr("Choose your own password: at least 8 characters, with letters and digits or signs. Nobody else should know it.")}
+                {tr("Choose your own password: at least 12 characters, with letters and digits or signs. Nobody else should know it.")}
               </p>
               <div>
                 <FieldLabel required>New Password</FieldLabel>
-                <Input autoFocus type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                <Input autoFocus type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
               </div>
               <div>
                 <FieldLabel required>Repeat New Password</FieldLabel>
-                <Input type="password" autoComplete="new-password" minLength={8} value={repeated} onChange={(e) => setRepeated(e.target.value)} required />
+                <Input type="password" autoComplete="new-password" minLength={12} value={repeated} onChange={(e) => setRepeated(e.target.value)} required />
               </div>
             </>
           ) : !challengeToken ? (

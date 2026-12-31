@@ -28,9 +28,11 @@ MODULES: list[dict[str, str]] = [
     {"code": "DLV", "name": "Pickup & Delivery", "domain": "Growth & Channels", "srs_id": "M14"},
     {"code": "FIN", "name": "Shift Close & Accounting", "domain": "Finance & Audit", "srs_id": "M15"},
     {"code": "RPT", "name": "Reporting & Audit", "domain": "Finance & Audit", "srs_id": "M16"},
+    {"code": "TEN", "name": "Company & Workspace", "domain": "Administration", "srs_id": "M17"},
 ]
 
 ROLE_DEFINITIONS: list[dict[str, Any]] = [
+    {"code": "OWN", "name": "Tenant Owner", "description": "Owns the company profile, the workspace and the go-live checklist, and appoints administrators.", "cost_visible": True, "delivery_pii": False, "requires_2fa_for_admin": True},
     {"code": "ADM", "name": "Administrator", "description": "Outlet administration, terminals, users, and grants.", "cost_visible": True, "delivery_pii": True, "requires_2fa_for_admin": True},
     {"code": "MENU", "name": "Menu Manager", "description": "Menu items, variants, modifiers, price books, offers, and charges.", "cost_visible": True, "delivery_pii": False, "requires_2fa_for_admin": False},
     {"code": "WAIT", "name": "Server", "description": "Dining areas, table sessions, seat allocations, orders, and pickup/delivery.", "cost_visible": False, "delivery_pii": True, "requires_2fa_for_admin": False},
@@ -47,7 +49,8 @@ ROLE_DEFINITIONS: list[dict[str, Any]] = [
 
 # Exact SRS Section 16.2 Role-by-Module Permission Matrix (V, C, U, M)
 SRS_RAW_MATRIX: dict[str, dict[str, str]] = {
-    "ADM":   {"IAM": "VCUM"},
+    "OWN":   {"IAM": "VCUM", "RPT": "V", "TEN": "VCUM"},
+    "ADM":   {"IAM": "VCUM", "TEN": "VUM"},
     "MENU":  {"MNU": "VCUM", "PRC": "VCUM"},
     "WAIT":  {"MNU": "V", "FLR": "VCUM", "ORD": "VCUM", "KDS": "V", "BIL": "VM", "DLV": "VCUM"},
     "CASH":  {"MNU": "V", "FLR": "VM", "ORD": "VCUM", "KDS": "V", "BIL": "VCUM", "PAY": "VCM", "CRM": "VM", "DLV": "VM", "FIN": "VM", "RPT": "VM"},
@@ -67,8 +70,8 @@ def flags_from_srs_letters(letters: str, role_code: str, module_code: str) -> di
     has_c = "C" in letters
     has_u = "U" in letters
     has_m = "M" in letters
-    can_approve = has_m and role_code in {"ADM", "LEAD", "FIN", "MENU", "CHEF", "STOCK", "BUY"}
-    can_export = has_v and (module_code in {"RPT", "FIN", "BIL"} or role_code in {"ADM", "FIN", "LEAD", "AUD"})
+    can_approve = has_m and role_code in {"OWN", "ADM", "LEAD", "FIN", "MENU", "CHEF", "STOCK", "BUY"}
+    can_export = has_v and (module_code in {"RPT", "FIN", "BIL"} or role_code in {"OWN", "ADM", "FIN", "LEAD", "AUD"})
     can_manage = has_v and has_c and has_u and has_m
     return {
         "view": has_v,
@@ -125,6 +128,7 @@ SRS_RESOURCES = [
     ("crm", ["customers", "loyalty_rules", "point_events", "consents"]),
     ("dlv", ["channel_orders", "pickup_queue", "dispatches", "partner_settlements"]),
     ("fin", ["shifts", "cash_entries", "closings", "journals"]),
+    ("ten", ["workspace", "onboarding"]),
     ("rpt", ["report_runs", "audit_events", "imports", "device_jobs"]),
 ]
 

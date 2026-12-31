@@ -17,6 +17,7 @@ from app.models.iam_mnu_prc import Charge, MenuItem, ModifierGroup, Offer, Optio
 from app.schemas.common import ok, serialize_model
 from app.services.common import check_idempotency, q_money, record_audit_event, save_idempotency
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import Recipe
+from app.core.tenancy import workspace
 from app.services.menu_photos import delete_photo, read_photo, save_photo
 from app.services.sold_out import sold_out_ids
 from app.services.storage_service import MAX_UPLOAD_BYTES
@@ -294,14 +295,14 @@ async def _change_photo(db: AsyncSession, ctx: CurrentUserContext, item_id: uuid
     if not itm:
         raise AppError(404, "NOT_FOUND", "Menu item not found.")
     before = itm.photo
-    itm.photo = await run_in_threadpool(save_photo, raw) if raw is not None else None
+    itm.photo = await run_in_threadpool(save_photo, ctx.tenant_id, raw) if raw is not None else None
     itm.row_version += 1
     await record_audit_event(
         db, ctx.tenant_id, ctx.user.login_name, "MENU_PHOTO_CHANGED" if itm.photo else "MENU_PHOTO_REMOVED", str(itm.id), {"before": before, "after": itm.photo}
     )
     await db.commit()
     if before:
-        await run_in_threadpool(delete_photo, before)
+        await run_in_threadpool(delete_photo, ctx.tenant_id, before)
     return serialize_model(itm)
 
 
@@ -325,10 +326,13 @@ async def remove_menu_photo(
 
 
 @router.get("/menu-photos/{name}")
-def show_menu_photo(name: str):
+async def show_menu_photo(name: str, db: AsyncSession = Depends(get_db)):
     """Without sign-in, because a page cannot send one for a picture. A new picture gets a new name, so it may be kept for good."""
+    tenant_id = workspace(db).id
+    used = select(MenuItem.id).where(MenuItem.photo == name).union_all(select(Outlet.id).where(Outlet.khqr_picture == name))
+    older = (await db.execute(used.limit(1))).first() is not None
     return Response(
-        content=read_photo(name),
+        content=await run_in_threadpool(read_photo, tenant_id, name, older),
         media_type="image/webp",
         headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
     )

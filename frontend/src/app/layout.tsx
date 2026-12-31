@@ -16,7 +16,7 @@ const notoKhmer = Noto_Sans_Khmer({
 });
 
 export const metadata: Metadata = {
-  title: "ICT BMC Café & F&B POS",
+  title: "Café & F&B POS",
   description: "Multi-Outlet Café, Bistro & Food Service Operations Platform",
 };
 

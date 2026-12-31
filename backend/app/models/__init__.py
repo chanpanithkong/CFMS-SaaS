@@ -26,6 +26,17 @@ from app.models.iam_mnu_prc import (
     User,
     Variant,
 )
+from app.models.platform import (
+    LifecycleEvent,
+    OnboardingTask,
+    Plan,
+    PlatformAuditEvent,
+    PlatformUser,
+    ProvisioningRun,
+    StaffInvitation,
+    Subscription,
+    TenantDomain,
+)
 from app.models.flr_ord_kds import (
     Area,
     DiningTable,
@@ -86,6 +97,15 @@ from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
 )
 
 __all__ = [
+    "LifecycleEvent",
+    "OnboardingTask",
+    "Plan",
+    "PlatformAuditEvent",
+    "PlatformUser",
+    "ProvisioningRun",
+    "StaffInvitation",
+    "Subscription",
+    "TenantDomain",
     "Attachment",
     "AuthSession",
     "Charge",

@@ -11,15 +11,38 @@ import { DisplayMenu, FullscreenButton, LanguageMenu } from './HeaderMenus';
 import { PinPad } from './PinPad';
 import { Button, Field, inputClass, Notice } from './ui/kit';
 
+interface Workspace {
+  name: string;
+  name_km: string;
+  suspended: boolean;
+}
+// Asked once for the whole app: the address decides which company this is
+let asked: Promise<Workspace | null> | null = null;
+
+/** undefined while on its way or when the server did not answer; null when no company has this address */
+function useWorkspace() {
+  const [workspace, setWorkspace] = useState<Workspace | null | undefined>(undefined);
+  useEffect(() => {
+    asked ??= api<Workspace>('/workspace-lookup/lookup', { method: 'POST', auth: false }).catch((err) => {
+      if (err instanceof ApiError && err.status === 404) return null;
+      asked = null;
+      throw err;
+    });
+    asked.then(setWorkspace, () => {});
+  }, []);
+  return workspace;
+}
+
 export function Brand() {
-  const { t } = useI18n();
+  const { t, pick } = useI18n();
+  const workspace = useWorkspace();
   return (
     <span className="flex items-center gap-2.5 min-w-0">
       <span className="w-9 h-9 rounded-xl bg-brand-900 text-white flex items-center justify-center shrink-0">
         <Coffee className="w-5 h-5" />
       </span>
       <span className="min-w-0 leading-tight">
-        <span className="block text-sm font-bold text-zinc-950 whitespace-nowrap">CFMS-BMC</span>
+        <span className="block text-sm font-bold text-zinc-950 truncate">{pick(workspace?.name, workspace?.name_km)}</span>
         <span className="block text-[11px] text-zinc-500 truncate">{t('Front Office')}</span>
       </span>
     </span>
@@ -137,7 +160,17 @@ export function SignIn() {
   const people = usePeople();
   const [person, setPerson] = useState<PinPerson | null>(null);
   const [byPassword, setByPassword] = useState(false);
+  const workspace = useWorkspace();
 
+  if (workspace === null || workspace?.suspended) {
+    return (
+      <CardPage>
+        <Notice tone="bad">
+          {t(workspace ? 'This workspace is suspended. Please tell the owner.' : 'There is no page at this address. Check the address with your manager.')}
+        </Notice>
+      </CardPage>
+    );
+  }
   if (!people) return <Waiting />;
   if (!people.length || byPassword) return <PasswordSignIn onNames={people.length ? () => setByPassword(false) : undefined} />;
   return (
@@ -233,16 +266,16 @@ function PasswordSignIn({ onNames }: { onNames?: () => void }) {
     <CardPage>
       <h1 className="text-xl font-bold text-zinc-950">{t(change ? 'Choose your own password' : challenge ? 'Enter your code' : 'Staff sign in')}</h1>
       <p className="mt-1 text-sm text-zinc-600">
-        {t(change ? 'At least 8 characters, with letters and digits or signs. Nobody else should know it.' : challenge ? 'Type the 6-digit code from your authenticator app.' : 'Use the same account as in the back office.')}
+        {t(change ? 'At least 12 characters, with letters and digits or signs. Nobody else should know it.' : challenge ? 'Type the 6-digit code from your authenticator app.' : 'Use the same account as in the back office.')}
       </p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         {change ? (
           <>
             <Field label={t('New password')}>
-              <input className={inputClass} type="password" autoComplete="new-password" minLength={8} value={own} onChange={(e) => setOwn(e.target.value)} autoFocus required />
+              <input className={inputClass} type="password" autoComplete="new-password" minLength={12} value={own} onChange={(e) => setOwn(e.target.value)} autoFocus required />
             </Field>
             <Field label={t('Repeat the new password')}>
-              <input className={inputClass} type="password" autoComplete="new-password" minLength={8} value={again} onChange={(e) => setAgain(e.target.value)} required />
+              <input className={inputClass} type="password" autoComplete="new-password" minLength={12} value={again} onChange={(e) => setAgain(e.target.value)} required />
             </Field>
           </>
         ) : challenge ? (

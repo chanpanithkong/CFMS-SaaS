@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: cfms_postgres
+    container_name: cfms_saas_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cfms}
@@ -10,7 +10,7 @@ services:
       TZ: ${TZ:-Asia/Phnom_Penh}
     ports:
       # For database tools on this computer only
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
   # A backup every few minutes, a second copy in a normal folder, and a practice restore every day
   pg_backup:
     image: postgres:16-alpine
-    container_name: cfms_pg_backup
+    container_name: cfms_saas_pg_backup
     restart: unless-stopped
     init: true
     depends_on:
@@ -68,7 +68,7 @@ services:
 
   minio:
     image: bitnamilegacy/minio:latest
-    container_name: cfms_minio
+    container_name: cfms_saas_minio
     restart: unless-stopped
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -89,7 +89,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: cfms_backend
+    container_name: cfms_saas_backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -97,9 +97,19 @@ services:
       minio:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cfms}:${POSTGRES_PASSWORD:?Run ops/setup.ps1 first}@postgres:5432/${POSTGRES_DB:-cfms_bmc}
+      # Requests of companies: this role owns no table and cannot switch row-level security off
+      DATABASE_URL: postgresql+asyncpg://fbpos_app:${APP_DB_PASSWORD:?Run ops/setup.ps1 first}@postgres:5432/${POSTGRES_DB:-cfms_bmc}
+      # Workspaces, provisioning and platform users
+      CONTROL_DATABASE_URL: postgresql+asyncpg://fbpos_control:${CONTROL_DB_PASSWORD:?Run ops/setup.ps1 first}@postgres:5432/${POSTGRES_DB:-cfms_bmc}
+      # The owner of the tables: only alembic and app.db_roles use it, before the server starts
       SYNC_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-cfms}:${POSTGRES_PASSWORD:?Run ops/setup.ps1 first}@postgres:5432/${POSTGRES_DB:-cfms_bmc}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run ops/setup.ps1 first}
+      PLATFORM_JWT_SECRET_KEY: ${PLATFORM_JWT_SECRET_KEY:-}
+      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+      PLATFORM_HOST: ${PLATFORM_HOST:-platform.localhost}
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-shared}
+      DEDICATED_WORKSPACE: ${DEDICATED_WORKSPACE:-}
+      TRIAL_DAYS: ${TRIAL_DAYS:-14}
       ALLOW_DEMO_LOGINS: ${ALLOW_DEMO_LOGINS:-false}
       QUICK_LOGIN: ${QUICK_LOGIN:-false}
       DEFAULT_ZONE: ${DEFAULT_ZONE:-Asia/Phnom_Penh}
@@ -112,14 +122,14 @@ services:
       MESSAGING_ENABLED: ${MESSAGING_ENABLED:-true}
       MESSAGING_SECRET_KEY: ${MESSAGING_SECRET_KEY:-}
       MINIO_ENDPOINT: minio:9000
-      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-localhost:${NGINX_PORT:-8081}}
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-localhost:${NGINX_PORT:-8082}}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: ${MINIO_BUCKET:-cfms-artifacts}
       MINIO_SECURE: ${MINIO_SECURE:-false}
       BACKUP_DIR: /backups
-      AUTO_SEED: ${AUTO_SEED:-true}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${NGINX_PORT:-8081},http://127.0.0.1:${NGINX_PORT:-8081}}
+      DEMO_DATA: ${DEMO_DATA:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${NGINX_PORT:-8082},http://127.0.0.1:${NGINX_PORT:-8082}}
       # Only nginx reaches this container, so the visitor address it passes on can be trusted.
       FORWARDED_ALLOW_IPS: "*"
     # Reached through nginx only
@@ -141,7 +151,7 @@ services:
       dockerfile: Dockerfile
       args:
         BACKEND_INTERNAL_URL: http://backend:8000
-    container_name: cfms_frontend
+    container_name: cfms_saas_frontend
     restart: unless-stopped
     depends_on:
       backend:
@@ -166,7 +176,7 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_BASE_PATH: /frontoffice
-    container_name: cfms_frontoffice
+    container_name: cfms_saas_frontoffice
     restart: unless-stopped
     depends_on:
       backend:
@@ -177,7 +187,7 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
-    container_name: cfms_nginx
+    container_name: cfms_saas_nginx
     restart: unless-stopped
     depends_on:
       backend:
@@ -188,8 +198,8 @@ services:
         condition: service_healthy
     ports:
       # Plain http for this computer only; every other device uses https, so no password crosses the Wi-Fi in the clear
-      - "127.0.0.1:${NGINX_PORT:-8081}:80"
-      - "${HTTPS_PORT:-8443}:443"
+      - "127.0.0.1:${NGINX_PORT:-8082}:80"
+      - "${HTTPS_PORT:-8444}:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ${CERT_FOLDER:-./nginx/certs}:/etc/nginx/certs:ro

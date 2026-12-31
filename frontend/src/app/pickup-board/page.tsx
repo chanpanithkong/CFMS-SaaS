@@ -7,9 +7,9 @@ import { Badge, Button, PageHeader, Section, Select } from "@/components/ui";
 import { apiFetch } from "@/lib/api";
 
 export default function PublicPickupBoardPage() {
-  const { activeOutlet, outlets, locale, tr } = useAuth();
-  const [outletCode, setOutletCode] = useState(activeOutlet?.code || "PP01");
-  const [board, setBoard] = useState<{ preparing: any[]; ready: any[]; outlet_name?: string; outlet_name_km?: string }>({
+  const { activeOutlet, locale, tr } = useAuth();
+  const [outletCode, setOutletCode] = useState(activeOutlet?.code || "");
+  const [board, setBoard] = useState<{ preparing: any[]; ready: any[]; outlet_code?: string; outlets?: { code: string; name: string }[]; outlet_name?: string; outlet_name_km?: string }>({
     preparing: [],
     ready: [],
   });
@@ -29,13 +29,7 @@ export default function PublicPickupBoardPage() {
     return () => clearInterval(timer);
   }, [loadBoard]);
 
-  const outletOpts =
-    outlets.length > 0
-      ? outlets.map((o) => ({ value: o.code, label: `${o.code} — ${o.name}` }))
-      : [
-          { value: "PP01", label: "PP01 — Phnom Penh BKK1" },
-          { value: "SR01", label: "SR01 — Siem Reap Riverside" },
-        ];
+  const outletOpts = (board.outlets || []).map((o) => ({ value: o.code, label: `${o.code} — ${o.name}` }));
 
   return (
     <div className="space-y-6">
@@ -46,7 +40,7 @@ export default function PublicPickupBoardPage() {
         action={
           <div className="flex items-center gap-2">
             <div className="w-56">
-              <Select value={outletCode} onChange={setOutletCode} options={outletOpts} />
+              <Select value={outletCode || board.outlet_code || ""} onChange={setOutletCode} options={outletOpts} />
             </div>
             <Button variant="outline" size="sm" onClick={loadBoard}>
               <RefreshCw className="h-3.5 w-3.5" />

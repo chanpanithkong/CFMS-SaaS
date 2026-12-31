@@ -1,60 +1,100 @@
 import asyncio
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import logging
+import uuid
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.database import AsyncSessionLocal, Base, engine
+from app.core.database import AsyncSessionLocal, Base, ControlSessionLocal, engine, sessions_for
 from app.core.exceptions import register_exception_handlers
+from app.core.rls import problems
+from app.core.tenancy import UNREACHABLE
 import app.models  # noqa: F401
+from app.models.iam_mnu_prc import Tenant
+from app.services.company import apply_due_change
 from app.services.housekeeping import run_checks
 from app.services.messaging import run_messaging
+from app.services.platform_audit import record_platform_event
+from app.services.provisioning import ensure_plans
 from app.services.seed import seed_initial_data
 
 logger = logging.getLogger("cfms")
 
 
-async def _housekeeping_worker(stop_event: asyncio.Event) -> None:
-    """Looks for unacknowledged tickets and unconfirmed payments, and once a day for stock differences (NFR-38..NFR-40)."""
-    stock_checked_on = None
+async def _open_companies() -> list[uuid.UUID]:
+    """The companies with work to do. Planned changes that are due are written down on the way (FR-143)."""
+    async with ControlSessionLocal() as control:
+        now = datetime.now(timezone.utc)
+        tenants = (await control.execute(select(Tenant).where(Tenant.status.not_in(UNREACHABLE)))).scalars().all()
+        for tenant in tenants:
+            if await apply_due_change(control, tenant, now):
+                await record_platform_event(control, None, "TENANT_STATUS_IN_EFFECT", tenant.id, {"status": tenant.status})
+        await control.commit()
+        return [t.id for t in tenants if t.status not in UNREACHABLE | {"suspended"}]
+
+
+async def _for_every_company(stop_event: asyncio.Event, seconds: float, what: str, job: Callable[[uuid.UUID], Awaitable[None]]) -> None:
     while not stop_event.is_set():
-        today = datetime.now(timezone.utc).date()
         try:
-            async with AsyncSessionLocal() as session:
-                await run_checks(session, with_stock=stock_checked_on != today)
-            stock_checked_on = today
+            for tenant_id in await _open_companies():
+                # A fault at one company never stops the work for the others
+                try:
+                    await job(tenant_id)
+                except Exception:
+                    logger.exception("%s failed for company %s; it runs again shortly.", what, tenant_id)
         except Exception:
-            logger.exception("Housekeeping check failed; it runs again shortly.")
+            logger.exception("%s failed; it runs again shortly.", what)
         try:
-            await asyncio.wait_for(stop_event.wait(), timeout=15.0)
+            await asyncio.wait_for(stop_event.wait(), timeout=seconds)
         except asyncio.TimeoutError:
             pass
+
+
+async def _housekeeping_worker(stop_event: asyncio.Event) -> None:
+    """Looks for unacknowledged tickets and unconfirmed payments, and once a day for stock differences (NFR-38..NFR-40)."""
+    stock_checked: dict[uuid.UUID, date] = {}
+
+    async def check(tenant_id: uuid.UUID) -> None:
+        today = datetime.now(timezone.utc).date()
+        async with sessions_for(tenant_id)() as session:
+            await run_checks(session, with_stock=stock_checked.get(tenant_id) != today)
+        stock_checked[tenant_id] = today
+
+    await _for_every_company(stop_event, 15.0, "Housekeeping", check)
 
 
 async def _messaging_worker(stop_event: asyncio.Event) -> None:
     """Sends new alerts to Telegram, webhook, SMS and email, apart from housekeeping so a slow provider delays nothing else."""
-    while not stop_event.is_set():
-        try:
-            await run_messaging(AsyncSessionLocal)
-        except Exception:
-            logger.exception("Sending messages failed; it runs again shortly.")
-        try:
-            await asyncio.wait_for(stop_event.wait(), timeout=10.0)
-        except asyncio.TimeoutError:
-            pass
+
+    async def send(tenant_id: uuid.UUID) -> None:
+        await run_messaging(sessions_for(tenant_id))
+
+    await _for_every_company(stop_event, 10.0, "Sending messages", send)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    if engine.dialect.name == "sqlite":
+        # Development without a server. PostgreSQL gets its tables from alembic and app.db_roles.
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+    else:
+        async with engine.connect() as conn:
+            found = await conn.run_sync(problems)
+        if found:
+            raise RuntimeError("Company separation is not safe, so the server does not start (SEC-31). " + " ".join(found) + " Run: python -m app.db_roles")
 
-    if settings.AUTO_SEED:
-        async with AsyncSessionLocal() as session:
+    async with ControlSessionLocal() as session:
+        await ensure_plans(session)
+        await session.commit()
+    if settings.DEMO_DATA:
+        async with ControlSessionLocal() as session:
             await seed_initial_data(session)
 
     stop_event = asyncio.Event()
@@ -70,7 +110,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="ICTBMC-FBPOS-SRS-2026-001 — Café POS / Food & Beverage POS Enterprise API",
+    description="ICTBMC-FBPOS-SAAS-SRS — Café POS / Food & Beverage POS Enterprise API",
     lifespan=lifespan,
 )
 
@@ -100,5 +140,5 @@ async def health_ready():
         "status": "ready",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
-        "srs_id": "ICTBMC-FBPOS-SRS-2026-001",
+        "srs_id": "ICTBMC-FBPOS-SAAS-SRS",
     }

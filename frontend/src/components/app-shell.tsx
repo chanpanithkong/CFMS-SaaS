@@ -80,6 +80,7 @@ const MODULE_GROUPS: NavGroup[] = [
     icon: Building2,
     module: "IAM",
     items: [
+      { label: "Company & Go-Live", href: "/company/onboarding", module: "TEN" },
       { label: "Outlets", href: "/iam/outlets", module: "IAM" },
       { label: "POS Terminals", href: "/iam/terminals", module: "IAM" },
       { label: "Staff Accounts", href: "/iam/users", module: "IAM" },
@@ -366,7 +367,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [paletteOpen, searchQuery]);
 
   // Render bare page on /login or standalone /pickup-board when unauthenticated
-  if (pathname === "/login" || (pathname === "/pickup-board" && !user)) {
+  if (pathname === "/login" || pathname === "/invitation" || pathname === "/platform" || pathname.startsWith("/platform/") || (pathname === "/pickup-board" && !user)) {
     return <>{children}</>;
   }
 
@@ -428,7 +429,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!mini ? (
               <span className="min-w-0">
                 <span className="khmer-safe block truncate text-[15px] font-semibold !leading-snug tracking-tight text-foreground">
-                  {locale === "km" && tenant?.name_km ? tenant.name_km : tenant?.name || "ICT BMC Café & Bistro"}
+                  {locale === "km" && tenant?.name_km ? tenant.name_km : tenant?.name}
                 </span>
                 <span className="khmer-safe block truncate text-[11px] !leading-snug text-muted-foreground">{tr("Café & Restaurant Suite")}</span>
               </span>
@@ -531,7 +532,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="rounded-xl border border-sidebar-border bg-background/70 px-3 py-2.5 shadow-[0_1px_2px_0_rgb(0_0_0/0.04)]">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="khmer-safe min-w-0 truncate text-sm font-semibold text-foreground">{user.full_name}</span>
-                <span className="ml-auto shrink-0 rounded-md bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-medium text-sidebar-accent-foreground">{roles[0]}</span>
+                <span className="ml-auto shrink-0 rounded-md bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-medium text-sidebar-accent-foreground">{roles.includes("OWN") ? "OWN" : roles[0]}</span>
               </div>
               <div className="mt-2 flex items-baseline gap-2 border-t border-sidebar-border pt-2 text-xs">
                 <span className="khmer-safe min-w-0 flex-1 truncate">
@@ -645,7 +646,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Building2 className="h-3.5 w-3.5 text-primary" />
                 <span className="font-mono text-[11px] font-bold text-primary">
-                  {activeOutlet?.code || "PP01"}
+                  {activeOutlet?.code || "—"}
                 </span>
                 <span className="hidden max-w-[150px] truncate 2xl:inline">
                   {locale === "km" && activeOutlet?.name_km ? activeOutlet.name_km : activeOutlet?.name}

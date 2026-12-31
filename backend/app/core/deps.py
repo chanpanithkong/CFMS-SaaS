@@ -19,9 +19,18 @@ from app.core.rbac import (
 )
 from app.core.scope import bind_scope
 from app.core.security import decode_token
-from app.models.iam_mnu_prc import AuthSession, Grant, RolePermission, Tenant, Terminal, User
+from app.core.tenancy import refuse_if_suspended, workspace
+from app.models.iam_mnu_prc import AuthSession, Grant, RolePermission, Terminal, User
+from app.services.common import record_audit_event
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+# BR-AUT-03: these roles need a second factor for every kind of work
+SECOND_FACTOR_ROLES = {"OWN", "ADM", "FIN"}
+# Without it they reach only their own account, where they set it up (AC-172)
+ENROLMENT_PATHS = "/api/v1/auth/"
+# A restricted workspace goes on selling, but its set-up is read-only
+SETUP_MODULES = {"TEN", "IAM", "MNU", "PRC", "REC"}
 
 
 @dataclass
@@ -39,6 +48,7 @@ class CurrentUserContext:
     scope_outlet_ids: list[uuid.UUID] = field(default_factory=list)
     # Business setting: administrative work needs a second factor from everyone, also from staff who did not set one up.
     admin_2fa_required: bool = False
+    workspace_status: str = "active"
 
     @property
     def can_view_cost(self) -> bool:
@@ -126,6 +136,14 @@ async def get_current_user(
 
     if payload.get("type") != "access":
         raise AppError(401, "INVALID_TOKEN_TYPE", "Access token required.")
+
+    tenant = workspace(db)
+    if payload.get("tid") != str(tenant.id):
+        # BR-AUT-02: a sign-in of another company. That company is not named here.
+        await record_audit_event(db, tenant.id, "unknown", "TOKEN_OF_OTHER_WORKSPACE", str(payload.get("sub"))[:64], {"ip": request.client.host if request.client else ""})
+        await db.commit()
+        raise AppError(401, "INVALID_TOKEN", "Invalid or expired access token.")
+    refuse_if_suspended(tenant)
 
     try:
         user_uuid = uuid.UUID(str(payload["sub"]))
@@ -239,6 +257,10 @@ async def get_current_user(
     permissions = await compute_effective_permissions(db, user.tenant_id, active_roles)
     mfa_verified = bool(payload.get("mfa_verified", False))
 
+    every_role = {g.role_code for g in valid_grants}
+    if tenant.require_admin_2fa and every_role & SECOND_FACTOR_ROLES and not mfa_verified and not request.url.path.startswith(ENROLMENT_PATHS):
+        raise AppError(403, "MFA_ENROLMENT_REQUIRED", "Your role needs two-factor sign-in. Set it up on your account page, then sign in again.")
+
     roles_by_outlet: dict[uuid.UUID, set[str]] = {}
     for g in valid_grants:
         roles_by_outlet.setdefault(g.outlet_id, set()).add(g.role_code)
@@ -257,7 +279,8 @@ async def get_current_user(
         terminal_id=terminal_uuid,
         session_id=session_uuid,
         scope_outlet_ids=scope_outlets,
-        admin_2fa_required=bool((await db.execute(select(Tenant.require_admin_2fa).where(Tenant.id == user.tenant_id))).scalar_one_or_none()),
+        workspace_status=tenant.status_now(),
+        admin_2fa_required=tenant.require_admin_2fa,
     )
 
 
@@ -285,10 +308,12 @@ def require_permission(module_or_spec: str, action: str | None = None, require_2
                 "PERMISSION_DENIED",
                 f"Role(s) {','.join(ctx.role_codes)} lack {mod_code}:{resolved_action} permission.",
             )
+        if resolved_action not in {"view", "export"} and mod_code in SETUP_MODULES and ctx.workspace_status in {"restricted", "closing"}:
+            raise AppError(403, "WORKSPACE_RESTRICTED", "This workspace is restricted. You can go on selling, but settings cannot be changed.")
         # FR-006 / SEC-09: Administrative configuration & grant/permission mutations require 2FA if enforced
         is_admin_mutation = (
             require_2fa
-            or (mod_code == "IAM" and resolved_action in {"create", "update", "delete", "execute", "manage"})
+            or (mod_code in {"IAM", "TEN"} and resolved_action in {"create", "update", "delete", "execute", "manage"})
         )
         if is_admin_mutation and (ctx.user.mfa_enabled or ctx.admin_2fa_required) and not ctx.mfa_verified:
             raise AppError(

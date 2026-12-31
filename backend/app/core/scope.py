@@ -1,14 +1,18 @@
 """
 SEC-01 / SEC-02: tenant and outlet boundary enforced on every ORM read of an authenticated request.
 
-`get_current_user` stores the caller's tenant and permitted outlets on the session. Every SELECT issued through that
+`get_current_user` stores the caller's tenant and permitted outlets on the session. Before that, and for `all_outlets`, only the tenant counts. Every SELECT issued through that
 session then only sees rows of that tenant and of those outlets, including child rows (order lines, ticket items, check
 lines ...) that carry no outlet of their own. A record of another outlet therefore behaves as "not found".
 """
+from functools import lru_cache
 from typing import Any
 import uuid
 from sqlalchemy import event, or_, select
 from sqlalchemy.orm import Session, with_loader_criteria
+
+from app.core.rls import GLOBAL_TABLES
+from app.core.tenancy import TENANT_KEY
 
 SCOPE_KEY = "outlet_scope_options"
 
@@ -72,6 +76,17 @@ def build_scope_options(tenant_id: uuid.UUID, outlet_ids: list[uuid.UUID]) -> li
     return options
 
 
+@lru_cache(maxsize=512)
+def tenant_options(tenant_id: uuid.UUID) -> tuple[Any, ...]:
+    """Before sign-in and in background jobs only the company is known."""
+    return tuple(
+        with_loader_criteria(cls, cls.tenant_id == tenant_id, include_aliases=True)
+        for cls in _classes().values()
+        # Operator tables name a company, but belong to none; the database role of companies has no right to them
+        if "tenant_id" in cls.__table__.c and cls.__tablename__ not in GLOBAL_TABLES
+    )
+
+
 def bind_scope(session: Any, tenant_id: uuid.UUID, outlet_ids: list[uuid.UUID]) -> None:
     session.info[SCOPE_KEY] = build_scope_options(tenant_id, outlet_ids)
 
@@ -79,11 +94,13 @@ def bind_scope(session: Any, tenant_id: uuid.UUID, outlet_ids: list[uuid.UUID]) 
 @event.listens_for(Session, "do_orm_execute")
 def _apply_scope(state) -> None:
     options = state.session.info.get(SCOPE_KEY)
+    tenant_id = state.session.info.get(TENANT_KEY)
+    if tenant_id is not None and (options is None or state.execution_options.get("all_outlets")):
+        options = tenant_options(tenant_id)
     if (
         options
         and state.is_select
         and not state.is_column_load
         and not state.is_relationship_load
-        and not state.execution_options.get("all_outlets")
     ):
         state.statement = state.statement.options(*options)

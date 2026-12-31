@@ -21,6 +21,7 @@ import {
   Input,
   PageHeader,
   PillToggle,
+  Select,
   Section,
   StatCard,
   TableEmpty,
@@ -52,22 +53,17 @@ export default function SettingsWorkspacePage() {
   const [banner, setBanner] = useState<{ tone: "success" | "danger" | "info"; text: string } | null>(null);
 
   const loadSettings = useCallback(async () => {
-    const [pRes, uRes, oRes, cRes, hRes, aRes, attRes] = await Promise.all([
-      apiFetch("/settings/profile").catch(() => ({ data: {} })),
-      apiFetch("/users?page_size=50").catch(() => ({ items: [] })),
-      apiFetch("/outlets?page_size=50").catch(() => ({ items: [] })),
-      apiFetch("/charges?page_size=50").catch(() => ({ items: [] })),
-      apiFetch("/system/health").catch(() => ({ data: null })),
-      apiFetch("/audit-events?page_size=40").catch(() => ({ items: [] })),
-      apiFetch("/attachments").catch(() => ({ data: [] })),
+    // Each part appears as soon as it is there: a slow health check must not hold back the company profile
+    const load = (path: string, show: (res: any) => void) => apiFetch(path).then(show).catch(() => {});
+    await Promise.all([
+      load("/settings/profile", (res) => setProfile(res.data)),
+      load("/users?page_size=50", (res) => setUsers(res.items)),
+      load("/outlets?page_size=50", (res) => setOutlets(res.items)),
+      load("/charges?page_size=50", (res) => setCharges(res.items)),
+      load("/system/health", (res) => setHealth(res.data)),
+      load("/audit-events?page_size=40", (res) => setAudits(res.items)),
+      load("/attachments", (res) => setAttachments(res.data)),
     ]);
-    setProfile(pRes?.data || {});
-    setUsers(uRes?.items || []);
-    setOutlets(oRes?.items || []);
-    setCharges(cRes?.items || []);
-    setHealth(hRes?.data || null);
-    setAudits(aRes?.items || []);
-    setAttachments(attRes?.data || []);
   }, []);
 
   useEffect(() => {
@@ -83,6 +79,8 @@ export default function SettingsWorkspacePage() {
         body: JSON.stringify({
           name: profile.name,
           name_km: profile.name_km,
+          legal_name: profile.legal_name,
+          tax_status: profile.tax_status,
           tax_id: profile.tax_id,
           phone: profile.phone,
           email: profile.email,
@@ -109,7 +107,7 @@ export default function SettingsWorkspacePage() {
     setBanner(null);
     const fd = new FormData();
     fd.append("entity_type", "merchant_brand");
-    fd.append("entity_id", "ICTBMC");
+    fd.append("entity_id", profile.code || "");
     fd.append("file", file);
     try {
       await apiFetch("/attachments", { method: "POST", body: fd });
@@ -133,7 +131,7 @@ export default function SettingsWorkspacePage() {
     { id: "profile", label: "Company & Currency", icon: Building2 },
     { id: "users", label: "Staff Accounts", icon: Users, count: users.length },
     { id: "outlets", label: "Outlets & Taxes", icon: Settings, count: outlets.length },
-    { id: "rbac", label: "Roles & Permissions", icon: Shield, count: 12 },
+    { id: "rbac", label: "Roles & Permissions", icon: Shield, count: 13 },
     { id: "messaging", label: "Messaging", icon: MessageSquare },
     { id: "system", label: "System & Backups", icon: HardDrive, count: health?.backups?.length || 0 },
     { id: "audit", label: "Audit Log", icon: FileCheck2, count: audits.length },
@@ -171,7 +169,7 @@ export default function SettingsWorkspacePage() {
         />
         <StatCard
           label="Access Roles"
-          value="12"
+          value="13"
           subvalue="Granular role permissions"
           icon={Shield}
           tone="success"
@@ -239,11 +237,26 @@ export default function SettingsWorkspacePage() {
                 />
               </div>
               <div>
-                <FieldLabel required>Merchant Name (Khmer)</FieldLabel>
+                <FieldLabel>Merchant Name (Khmer)</FieldLabel>
                 <Input
                   value={profile.name_km || ""}
                   onChange={(e) => setProfile({ ...profile, name_km: e.target.value })}
-                  required
+                />
+              </div>
+              <div>
+                <FieldLabel required>Registered Legal Name</FieldLabel>
+                <Input value={profile.legal_name || ""} onChange={(e) => setProfile({ ...profile, legal_name: e.target.value })} />
+              </div>
+              <div>
+                <FieldLabel required>Tax Status</FieldLabel>
+                <Select
+                  value={profile.tax_status || ""}
+                  onChange={(v) => setProfile({ ...profile, tax_status: v })}
+                  options={[
+                    { value: "", label: "Not answered yet" },
+                    { value: "registered", label: "Registered for tax" },
+                    { value: "not_registered", label: "Not registered for tax" },
+                  ]}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -255,7 +268,7 @@ export default function SettingsWorkspacePage() {
                   />
                 </div>
                 <div>
-                  <FieldLabel>Phone</FieldLabel>
+                  <FieldLabel required>Phone</FieldLabel>
                   <Input
                     value={profile.phone || ""}
                     onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
@@ -263,7 +276,7 @@ export default function SettingsWorkspacePage() {
                 </div>
               </div>
               <div>
-                <FieldLabel>Headquarters Address</FieldLabel>
+                <FieldLabel required>Headquarters Address</FieldLabel>
                 <Input
                   value={profile.address || ""}
                   onChange={(e) => setProfile({ ...profile, address: e.target.value })}
@@ -304,7 +317,7 @@ export default function SettingsWorkspacePage() {
               </div>
 
               <div>
-                <FieldLabel>Receipt Footer (English)</FieldLabel>
+                <FieldLabel required>Receipt Footer (English)</FieldLabel>
                 <Input
                   value={profile.receipt_footer_en || ""}
                   onChange={(e) => setProfile({ ...profile, receipt_footer_en: e.target.value })}
@@ -325,8 +338,9 @@ export default function SettingsWorkspacePage() {
                 description="Administrators must verify a 6-digit authenticator code before changing security policies or permissions"
               />
 
+              <p className="khmer-safe text-xs text-muted-foreground">{tr("The first receipt can be printed once every field with a star is complete.")}</p>
               <div className="flex justify-end pt-2">
-                <Button type="submit">{tr("Save Merchant Settings")}</Button>
+                <Button type="submit" disabled={!profile.code}>{tr("Save Merchant Settings")}</Button>
               </div>
             </div>
           </form>

@@ -44,6 +44,7 @@ from app.services.common import (
     record_audit_event,
     save_idempotency,
 )
+from app.core.tenancy import workspace
 from app.services.pdf_service import render_report_pdf
 from app.services.import_service import BATCH_TYPES, commit_rows, validate_rows
 from app.services.partner_orders import create_internal_order, map_partner_order
@@ -990,14 +991,17 @@ async def channel_order_history(
 
 
 @router.get("/pickup-queue/public")
-async def public_pickup_board(outlet_code: str = Query("PP01"), db: AsyncSession = Depends(get_db)):
+async def public_pickup_board(outlet_code: str = Query(""), db: AsyncSession = Depends(get_db)):
     """
     FR-115, FR-116, NFR-35, SEC-23:
     Public-facing pickup display exposing ONLY public_code, counter_label, and operational state (zero guest PII or receipt secrets!).
     """
-    outlet = (await db.execute(select(Outlet).where(Outlet.code == outlet_code.upper()))).scalars().first()
+    # Without a code the first outlet of this company
+    wanted = Outlet.code == outlet_code.upper() if outlet_code else Outlet.active.is_(True)
+    outlet = (await db.execute(select(Outlet).where(wanted).order_by(Outlet.code))).scalars().first()
     if not outlet:
-        return ok({"outlet_code": outlet_code, "preparing": [], "ready": []})
+        return ok({"outlet_code": outlet_code, "outlets": [], "preparing": [], "ready": []})
+    outlets = (await db.execute(select(Outlet).where(Outlet.active.is_(True)).order_by(Outlet.code))).scalars().all()
     rows = (
         await db.execute(
             select(PickupQueue)
@@ -1010,6 +1014,7 @@ async def public_pickup_board(outlet_code: str = Query("PP01"), db: AsyncSession
             "outlet_code": outlet.code,
             "outlet_name": outlet.name,
             "outlet_name_km": outlet.name_km,
+            "outlets": [{"code": o.code, "name": o.name} for o in outlets],
             "preparing": [{"public_code": r.public_code, "counter": r.counter_label, "state": "preparing"} for r in rows if r.state == "preparing"],
             "ready": [{"public_code": r.public_code, "counter": r.counter_label, "state": "ready"} for r in rows if r.state == "ready"],
         }
@@ -1665,7 +1670,7 @@ async def export_report_file(
             headers={"Content-Disposition": f'attachment; filename="{res["report_code"].lower()}.xlsx"'},
         )
 
-    pdf_bytes = render_report_pdf(title, subtitle, res["columns"], res["rows"], summary={"Rows": res["row_count"], "Outlets": ", ".join(res["scoped_outlets"])})
+    pdf_bytes = render_report_pdf(title, subtitle, res["columns"], res["rows"], summary={"Rows": res["row_count"], "Outlets": ", ".join(res["scoped_outlets"])}, company=workspace(db).name)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -2051,7 +2056,7 @@ async def upload_attachment(
         raise AppError(403, "PERMISSION_DENIED", "You cannot add files to this record.")
     raw = await file.read(MAX_UPLOAD_BYTES + 1)
     _, content_type, sha256 = validate_upload_bytes(file.filename or "upload.bin", raw)
-    object_key, minio_ok = store_object(entity_type, file.filename or "upload.bin", content_type, raw)
+    object_key, minio_ok = store_object(ctx.tenant_id, entity_type, file.filename or "upload.bin", content_type, raw)
     att = Attachment(
         tenant_id=ctx.tenant_id,
         outlet_id=ctx.active_outlet_id,
