@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Banner, BannerState } from "@/components/banner";
 import { LanguageMenu } from "@/components/language-menu";
 import { Badge, Button, FieldLabel, Input } from "@/components/ui";
-import { ApiClientError } from "@/lib/api";
+import { ApiClientError, readFile } from "@/lib/api";
 
 /** The operator's team. Its sign-in has nothing in common with that of a company, so it has its own key and ends with the window. */
 const KEY = "cfms_platform_token";
@@ -30,10 +30,11 @@ export function usePlatform() {
 
 export async function platformFetch<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const token = window.sessionStorage.getItem(KEY);
+  const form = options.body instanceof FormData;
   const res = await fetch(`/api/v1/platform${path}`, {
     method: options.method || (options.body === undefined ? "GET" : "POST"),
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    headers: { ...(form ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: options.body === undefined ? undefined : form ? (options.body as FormData) : JSON.stringify(options.body),
     cache: "no-store",
   });
   const json = await res.json().catch(() => ({}));
@@ -48,8 +49,43 @@ export async function platformFetch<T = any>(path: string, options: { method?: s
   return json as T;
 }
 
+export async function platformFile(path: string) {
+  const token = window.sessionStorage.getItem(KEY);
+  return readFile(await fetch(`/api/v1/platform${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: "no-store" }), "file");
+}
+
+/** One change at a time, with its result in the banner. */
+export function useAction(reload: () => Promise<void>) {
+  const [banner, setBanner] = useState<BannerState>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (path: string, body: unknown, method = "POST", done = "The change is saved."): Promise<any | null> => {
+    setBusy(true);
+    setBanner(null);
+    try {
+      const { data } = await platformFetch(path, { method, body });
+      await reload();
+      setBanner({ tone: "success", text: done });
+      return data;
+    } catch (err: any) {
+      setBanner({ tone: "danger", text: err?.message });
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { banner, setBanner, busy, run };
+}
+
 const NAV = [
   { href: "/platform", label: "Companies", module: "TEN", letter: "V" },
+  { href: "/platform/health", label: "Health", module: "PAD", letter: "V" },
+  { href: "/platform/tickets", label: "Support Tickets", module: "TCK", letter: "V" },
+  { href: "/platform/billing", label: "Invoices & Payments", module: "SUB", letter: "V" },
+  { href: "/platform/overdue", label: "Overdue Accounts", module: "SUB", letter: "V" },
+  { href: "/platform/credit-notes", label: "Credit Notes", module: "SUB", letter: "V" },
+  { href: "/platform/plans", label: "Plans & Extras", module: "PLN", letter: "V" },
+  { href: "/platform/notices", label: "Notices & Incidents", module: "NTC", letter: "V" },
+  { href: "/platform/releases", label: "Feature Releases", module: "FLG", letter: "V" },
   { href: "/platform/new", label: "New Company", module: "TEN", letter: "C" },
   { href: "/platform/users", label: "Platform Users", module: "USR", letter: "V" },
   { href: "/platform/audit", label: "Audit & Isolation", module: "PAD", letter: "V" },
@@ -88,9 +124,9 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
               <Building2 className="size-5 text-primary" />
               {tr("Platform Console")}
             </span>
-            <nav aria-label={tr("Main menu")} className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
+            <nav aria-label={tr("Main menu")} className="order-last flex w-full gap-1 overflow-x-auto">
               {NAV.filter((n) => may(n.module, n.letter)).map((n) => {
-                const active = pathname === n.href || (n.href === "/platform" && pathname.startsWith("/platform/companies"));
+                const active = pathname === n.href || (n.href === "/platform/tickets" && pathname.startsWith(`${n.href}/`)) || (n.href === "/platform" && pathname.startsWith("/platform/companies"));
                 return (
                   <Link
                     key={n.href}
@@ -210,8 +246,7 @@ function PlatformSignIn({ onDone }: { onDone: (me: Person) => void }) {
   );
 }
 
-export const moment = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+export { moment } from "@/lib/moment";
 
 export const TENANT_TONES: Record<string, "success" | "warning" | "danger" | "info" | "neutral"> = {
   trial: "info", active: "success", past_due: "warning", restricted: "warning", suspended: "danger", closing: "warning", closed: "neutral", provisioning: "neutral",

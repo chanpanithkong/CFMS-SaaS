@@ -1,9 +1,10 @@
 """
-M16 reports RPT-01..RPT-18, computed as defined in the SRS report catalogue.
+M16 reports RPT-01..RPT-18 and RPT-27, computed as defined in the SRS report catalogue.
 
 Every report works on the outlets the viewer is assigned to, honours the trading-date filter, keeps currencies apart and
 leaves out cost columns for roles without cost visibility (FR-129, SEC-06).
 """
+from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -19,9 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import CurrentUserContext
 from app.core.exceptions import AppError
+from app.core.tenancy import utc
 from app.models.bil_pay_fin import CashEntry, Check, CheckLine, Closing, PaymentEvent, Refund, Shift, Tender
 from app.models.flr_ord_kds import Area, DiningTable, LineOption, Order, OrderLine, Remake, Station, TableSession, Ticket, TicketItem
-from app.models.iam_mnu_prc import MenuItem, ModifierGroup, Option, Outlet, Variant
+from app.models.iam_mnu_prc import MenuItem, ModifierGroup, Option, Outlet, Terminal, Variant
+from app.models.offline import OfflineEvent, OfflineLease, SyncConflict
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
     Adjustment,
     AuditEvent,
@@ -66,6 +69,7 @@ REPORT_CATALOGUE: list[dict[str, str]] = [
     {"code": "RPT-16", "title": "Loyalty movement", "domain": "Customers & Loyalty", "permission": "crm.point_events:V"},
     {"code": "RPT-17", "title": "Transfer discrepancies", "domain": "Purchasing & Transfers", "permission": "pur.transfers:V"},
     {"code": "RPT-18", "title": "Manager exceptions", "domain": "Audit & Governance", "permission": "rpt.audit_events:V"},
+    {"code": "RPT-27", "title": "Offline trading", "domain": "Offline Trading", "permission": "off.batches:V"},
 ]
 
 
@@ -657,6 +661,35 @@ async def _manager_exceptions(s: Scope) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda r: r["last_at"], reverse=True)
 
 
+async def _offline_trading(s: Scope) -> list[dict[str, Any]]:
+    """RPT-27: one line per lease. Unused numbers are the reserved ones less the used ones, and are known once the lease has ended."""
+    s.columns = ["outlet", "terminal", "lease_from", "lease_until", "offline_minutes", "receipts", "cash", "currency", "conflicts", "unused_numbers"]
+    terminals = await s.by_id(Terminal)
+    events: dict[uuid.UUID, list[OfflineEvent]] = {}
+    for e in await s.rows(OfflineEvent):
+        events.setdefault(e.lease_id, []).append(e)
+    lease_of = {e.id: e.lease_id for rows in events.values() for e in rows}
+    conflicts = Counter(lease_of[c.event_id] for c in await s.rows(SyncConflict))
+    rows = []
+    for lease in sorted(await s.rows(OfflineLease), key=lambda x: str(x.created_at), reverse=True):
+        sold = [e for e in events.get(lease.id, []) if s.covers_time(e.occurred_at, lease.outlet_id)]
+        if not sold and not s.covers_time(lease.created_at, lease.outlet_id):
+            continue
+        # From the moment the tablet noticed the cut until its last sale, for each cut
+        cuts: dict[str, datetime] = {}
+        for e in sold:
+            since = str(e.payload.get("offline_since") or e.payload["occurred_at"])
+            cuts[since] = max(cuts.get(since, utc(e.occurred_at)), utc(e.occurred_at))
+        minutes = sum(max(0.0, (last - utc(datetime.fromisoformat(since.replace("Z", "+00:00")))).total_seconds()) for since, last in cuts.items()) / 60
+        rows.append({
+            "outlet": s.code(lease.outlet_id), "terminal": terminals[lease.terminal_id].terminal_code, "lease_from": lease.created_at.isoformat(),
+            "lease_until": (lease.revoked_at or lease.expires_at).isoformat(), "offline_minutes": round(minutes), "receipts": len(sold), "cash": _money(sum((_dec(e.total) for e in sold), ZERO)),
+            "currency": s.outlets[lease.outlet_id].base_currency, "conflicts": conflicts.get(lease.id, 0),
+            "unused_numbers": lease.receipt_to - lease.receipt_from + 1 - len(events.get(lease.id, [])) if lease.revoked_at else None,
+        })
+    return rows
+
+
 BUILDERS: dict[str, Callable[[Scope], Awaitable[list[dict[str, Any]]]]] = {
     "RPT-01": _daily_sales,
     "RPT-02": _menu_mix,
@@ -676,6 +709,7 @@ BUILDERS: dict[str, Callable[[Scope], Awaitable[list[dict[str, Any]]]]] = {
     "RPT-16": _loyalty,
     "RPT-17": _transfer_differences,
     "RPT-18": _manager_exceptions,
+    "RPT-27": _offline_trading,
 }
 
 

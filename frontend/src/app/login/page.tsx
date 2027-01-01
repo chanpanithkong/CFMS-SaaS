@@ -160,7 +160,7 @@ export default function LoginPage() {
 
           {workspace?.suspended ? (
             <div className="khmer-safe rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs font-medium text-warning">
-              {tr("This workspace is suspended. The owner of the company can contact the provider.")}
+              {tr("This workspace is stopped. Its owner can sign in to pay the open invoice and to look at the data.")}
             </div>
           ) : null}
 

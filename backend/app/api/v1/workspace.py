@@ -14,12 +14,13 @@ from app.core.deps import CurrentUserContext, get_current_user, require_permissi
 from app.core.exceptions import AppError
 from app.core.rate_limit import limit
 from app.core.security import hash_password
-from app.core.tenancy import refuse_if_suspended, utc, workspace
+from app.core.tenancy import STOPPED, refuse_if_suspended, utc, workspace
 from app.models.iam_mnu_prc import Grant, User
 from app.models.platform import OnboardingTask, StaffInvitation, Subscription, TenantDomain
 from app.schemas.common import ok
 from app.services.common import record_audit_event
 from app.services.company import TASKS, go_live, status_of, task_is_done
+from app.services.entitlements import take_place
 from app.services.provisioning import hash_token
 
 router = APIRouter(tags=["M17 Workspace"])
@@ -31,7 +32,7 @@ _LOGIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@+-]{2,119}")
 async def lookup_workspace(db: AsyncSession = Depends(get_db)):
     """API-AUT-001: the name on the sign-in page. The address of the request decides; an unknown one gets the neutral 404."""
     tenant = workspace(db)
-    return ok({"name": tenant.name, "name_km": tenant.name_km, "suspended": tenant.status_now() == "suspended", "sign_in_methods": ["password"]})
+    return ok({"name": tenant.name, "name_km": tenant.name_km, "suspended": tenant.status_now() in STOPPED, "sign_in_methods": ["password"]})
 
 
 # ─── Invitation (BR-AUT-04, FR-176) ────────────────────────────────────────
@@ -69,6 +70,7 @@ async def accept_invitation(request: Request, payload: dict[str, Any] = Body(...
         raise AppError(409, "DUPLICATE_LOGIN", "This login name is used already. Choose another one.")
     now = datetime.now(timezone.utc)
     user = User(tenant_id=row.tenant_id, login_name=login_name, full_name=full_name, email=row.email, password_hash=hash_password(password), default_outlet_id=row.outlet_id)
+    await take_place(db, "max_users")
     db.add(user)
     await db.flush()
     # WF-17: the owner also enters the first menu, which the owner role alone cannot do

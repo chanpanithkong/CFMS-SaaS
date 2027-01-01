@@ -260,7 +260,10 @@ async def test_suspension_waits_for_the_end_of_the_day(two):
         tenant = (await db.execute(select(Tenant).where(Tenant.id == uuid.UUID(two.run["tenant_id"])))).scalar_one()
         tenant.pending_effective_at = datetime.now(timezone.utc) - timedelta(seconds=1)
         await db.commit()
-    assert (await work()).json()["code"] == "WORKSPACE_SUSPENDED"
+    # The owner still looks at the data and pays (BR-SUB-05); nothing can be changed
+    assert (await work()).status_code == 200
+    change = await two.client.patch(f"{two.owner['base']}/settings/profile", headers=two.owner["headers"], json={"phone": "1"})
+    assert change.status_code == 403 and change.json()["code"] == "WORKSPACE_SUSPENDED"
     assert (await two.client.get(f"{site('ictbmc')}/auth/quick-login")).status_code == 200, "the other company goes on"
     back = await two.client.post(f"{url}/reactivate", headers=two.ops, json={"row_version": planned["row_version"], "reason": "payment"})
     assert back.status_code == 200, back.text
@@ -290,8 +293,11 @@ async def test_status_moves_only_along_the_allowed_ways(two):
 async def test_closed_address_rests_for_a_year(two):
     async with two.sessions() as db:
         tenant = (await db.execute(select(Tenant).where(Tenant.id == uuid.UUID(two.run["tenant_id"])))).scalar_one()
-        for status in ("active", "closing", "closed"):
-            await change_status(db, tenant, status, "client_request")
+        await change_status(db, tenant, "active", "client_request")
+        await change_status(db, tenant, "closing", "client_request")
+        # The last trading day ends first
+        tenant.pending_effective_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        await change_status(db, tenant, "closed", "client_request")
         await db.commit()
     assert (await two.client.post(f"{site('lotus')}/workspace-lookup/lookup")).status_code == 404
     body = ORDER | {"operation_key": "k9", "company_code": "NEW1"}

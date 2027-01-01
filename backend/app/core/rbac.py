@@ -29,6 +29,10 @@ MODULES: list[dict[str, str]] = [
     {"code": "FIN", "name": "Shift Close & Accounting", "domain": "Finance & Audit", "srs_id": "M15"},
     {"code": "RPT", "name": "Reporting & Audit", "domain": "Finance & Audit", "srs_id": "M16"},
     {"code": "TEN", "name": "Company & Workspace", "domain": "Administration", "srs_id": "M17"},
+    {"code": "PLN", "name": "Plan & Usage", "domain": "Administration", "srs_id": "M18"},
+    {"code": "SUB", "name": "Subscription & Extras", "domain": "Administration", "srs_id": "M19"},
+    {"code": "PAD", "name": "Help & Support Access", "domain": "Administration", "srs_id": "M21"},
+    {"code": "OFF", "name": "Offline Trading", "domain": "Administration", "srs_id": "M22"},
 ]
 
 ROLE_DEFINITIONS: list[dict[str, Any]] = [
@@ -49,19 +53,19 @@ ROLE_DEFINITIONS: list[dict[str, Any]] = [
 
 # Exact SRS Section 16.2 Role-by-Module Permission Matrix (V, C, U, M)
 SRS_RAW_MATRIX: dict[str, dict[str, str]] = {
-    "OWN":   {"IAM": "VCUM", "RPT": "V", "TEN": "VCUM"},
-    "ADM":   {"IAM": "VCUM", "TEN": "VUM"},
+    "OWN":   {"IAM": "VCUM", "RPT": "V", "TEN": "VCUM", "PLN": "V", "SUB": "VCUM", "PAD": "VCM", "OFF": "VCUM"},
+    "ADM":   {"IAM": "VCUM", "TEN": "VUM", "PLN": "V", "PAD": "VCM", "OFF": "VCUM"},
     "MENU":  {"MNU": "VCUM", "PRC": "VCUM"},
     "WAIT":  {"MNU": "V", "FLR": "VCUM", "ORD": "VCUM", "KDS": "V", "BIL": "VM", "DLV": "VCUM"},
-    "CASH":  {"MNU": "V", "FLR": "VM", "ORD": "VCUM", "KDS": "V", "BIL": "VCUM", "PAY": "VCM", "CRM": "VM", "DLV": "VM", "FIN": "VM", "RPT": "VM"},
+    "CASH":  {"MNU": "V", "FLR": "VM", "ORD": "VCUM", "KDS": "V", "BIL": "VCUM", "PAY": "VCM", "CRM": "VM", "DLV": "VM", "FIN": "VM", "RPT": "VM", "OFF": "VCM"},
     "COOK":  {"ORD": "V", "KDS": "VCUM", "REC": "VM", "CNT": "VM"},
-    "FIN":   {"BIL": "V", "PAY": "VCUM", "DLV": "V", "FIN": "VCUM", "RPT": "VM"},
+    "FIN":   {"BIL": "V", "PAY": "VCUM", "DLV": "V", "FIN": "VCUM", "RPT": "VM", "SUB": "V"},
     "CHEF":  {"MNU": "V", "KDS": "VM", "REC": "VCUM", "INV": "VM", "CNT": "VM"},
     "STOCK": {"REC": "V", "INV": "VCUM", "PUR": "VM", "CNT": "VCUM"},
     "BUY":   {"INV": "V", "PUR": "VCUM"},
-    "LEAD":  {"PRC": "VM", "ORD": "VM", "KDS": "VM", "BIL": "VM", "PAY": "VM", "PUR": "VM", "CNT": "VM", "CRM": "VCUM", "FIN": "VM", "RPT": "VM"},
-    "AUD":   {"KDS": "V", "BIL": "V", "PAY": "V", "INV": "V", "FIN": "V", "RPT": "VCUM"},
-    "SYS":   {"IAM": "V", "MNU": "V", "PRC": "V", "FLR": "V", "ORD": "V", "KDS": "VM", "BIL": "V", "PAY": "VM", "REC": "VM", "INV": "V", "PUR": "V", "CNT": "V", "CRM": "VM", "DLV": "V", "FIN": "V", "RPT": "VM"},
+    "LEAD":  {"PRC": "VM", "ORD": "VM", "KDS": "VM", "BIL": "VM", "PAY": "VM", "PUR": "VM", "CNT": "VM", "CRM": "VCUM", "FIN": "VM", "RPT": "VM", "PAD": "VC", "OFF": "VM"},
+    "AUD":   {"KDS": "V", "BIL": "V", "PAY": "V", "INV": "V", "FIN": "V", "RPT": "VCUM", "PAD": "V"},
+    "SYS":   {"IAM": "V", "MNU": "V", "PRC": "V", "FLR": "V", "ORD": "V", "KDS": "VM", "BIL": "V", "PAY": "VM", "REC": "VM", "INV": "V", "PUR": "V", "CNT": "V", "CRM": "VM", "DLV": "V", "FIN": "V", "RPT": "VM", "OFF": "VCM"},
 }
 
 
@@ -129,6 +133,10 @@ SRS_RESOURCES = [
     ("dlv", ["channel_orders", "pickup_queue", "dispatches", "partner_settlements"]),
     ("fin", ["shifts", "cash_entries", "closings", "journals"]),
     ("ten", ["workspace", "onboarding"]),
+    ("pln", ["entitlements", "usage"]),
+    ("sub", ["subscription_addons"]),
+    ("pad", ["support_tickets", "support_grants"]),
+    ("off", ["policies", "leases", "batches", "events", "conflicts"]),
     ("rpt", ["report_runs", "audit_events", "imports", "device_jobs"]),
 ]
 

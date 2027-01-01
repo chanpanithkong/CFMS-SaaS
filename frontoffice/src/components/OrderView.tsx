@@ -472,7 +472,7 @@ function TicketBody({ lines, children }: { lines: number; children: ReactNode })
   );
 }
 
-function MenuCard({
+export function MenuCard({
   item,
   photos,
   currency,
@@ -548,7 +548,7 @@ function MenuCard({
   );
 }
 
-function TicketLine({ line, soldOut, currency, editable, onChange, onRemove }: { line: BoardLine; soldOut: boolean; currency: string; editable: boolean; onChange: (by: number) => void; onRemove: () => void }) {
+export function TicketLine({ line, soldOut, currency, editable, onChange, onRemove }: { line: BoardLine; soldOut: boolean; currency: string; editable: boolean; onChange: (by: number) => void; onRemove: () => void }) {
   const { t, pick } = useI18n();
   const { can } = useSession();
   const unsent = line.state === 'unsent';

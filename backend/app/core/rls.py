@@ -9,9 +9,16 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 # Operator data. Companies' requests have no right to it at all.
-GLOBAL_TABLES = {"plans", "platform_users", "platform_audit_events", "provisioning_runs"}
+OPERATOR_TABLES = {"plans", "plan_features", "addons", "announcements", "incidents", "feature_flags", "tenant_health", "request_counts", "platform_users", "platform_numbers", "provisioning_runs"}
+GLOBAL_TABLES = OPERATOR_TABLES | {"platform_audit_events"}
+# The price list is the same for everybody, so a company may read its own plan from it
+PRICE_LIST = ("plans", "plan_features", "addons")
 # Company tables that the control plane lists across companies. All others it can only open one company at a time.
-CONTROL_TABLES = {"tenant_domains", "lifecycle_events", "onboarding_tasks", "subscriptions", "staff_invitations"}
+CONTROL_TABLES = {
+    "tenant_domains", "lifecycle_events", "onboarding_tasks", "subscriptions", "staff_invitations", "subscription_addons", "entitlement_overrides", "usage_counters",
+    "support_tickets", "support_messages", "support_files", "support_grants", "support_access_events",
+    "billing_profiles", "platform_invoices", "platform_invoice_lines", "platform_payments", "credit_notes", "dunning_events",
+}
 # What a company may do with them
 APP_RIGHTS = {
     "tenant_domains": "SELECT",
@@ -20,6 +27,17 @@ APP_RIGHTS = {
     "onboarding_tasks": "SELECT, UPDATE",
     "staff_invitations": "SELECT, UPDATE",
     "audit_events": "SELECT, INSERT",
+    "entitlement_overrides": "SELECT",
+    "subscription_addons": "SELECT, INSERT, UPDATE",
+    "usage_counters": "SELECT, INSERT, UPDATE",
+    "support_tickets": "SELECT, INSERT, UPDATE",
+    "support_messages": "SELECT, INSERT",
+    "support_files": "SELECT, INSERT",
+    # A company answers a request; only the platform can make one
+    "support_grants": "SELECT, UPDATE",
+    "support_access_events": "SELECT, INSERT",
+    # A company reads what it owes. Its own steps (order, pay, billing details) go through services/billing.py on the control plane
+    **{t: "SELECT" for t in ("billing_profiles", "platform_invoices", "platform_invoice_lines", "platform_payments", "credit_notes", "dunning_events")},
 }
 # A company edits its profile, never its code, its status or its deployment
 PROFILE_COLUMNS = (
@@ -90,7 +108,9 @@ def secure(conn: Connection, app_role: str, control_role: str) -> None:
         conn.execute(text(f'GRANT {APP_RIGHTS.get(table, "SELECT, INSERT, UPDATE, DELETE")} ON "{table}" TO "{app_role}"'))
         conn.execute(text(f'GRANT {"SELECT, INSERT, UPDATE, DELETE" if table in CONTROL_TABLES else "SELECT, INSERT, UPDATE"} ON "{table}" TO "{control_role}"'))
     conn.execute(text(f'GRANT SELECT, UPDATE ({", ".join(PROFILE_COLUMNS)}) ON tenants TO "{app_role}"'))
-    conn.execute(text(f'GRANT SELECT, INSERT, UPDATE ON tenants, plans, platform_users, provisioning_runs TO "{control_role}"'))
+    conn.execute(text(f'GRANT SELECT ON {", ".join(PRICE_LIST)} TO "{app_role}"'))
+    conn.execute(text(f'GRANT SELECT, INSERT, UPDATE ON tenants, {", ".join(sorted(OPERATOR_TABLES))} TO "{control_role}"'))
+    conn.execute(text(f'GRANT DELETE ON plan_features, feature_flags, request_counts, tenant_health TO "{control_role}"'))
     # Append-only: no role of the running server can change or remove an entry (FR-186)
     conn.execute(text(f'GRANT SELECT, INSERT ON platform_audit_events TO "{control_role}"'))
     _company_foreign_keys(conn, company)

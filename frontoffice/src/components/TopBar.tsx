@@ -33,6 +33,8 @@ interface Props {
   views: View[];
   board: Board;
   offline: boolean;
+  /** Given when this tablet may sell without internet now. */
+  onSellOffline?: () => void;
   readyCount: number;
   onView: (v: View) => void;
   onDrawer: () => void;
@@ -40,7 +42,7 @@ interface Props {
   onCustomerScreen: () => void;
 }
 
-export function TopBar({ view, views, board, offline, readyCount, onView, onDrawer, onPin, onCustomerScreen }: Props) {
+export function TopBar({ view, views, board, offline, onSellOffline, readyCount, onView, onDrawer, onPin, onCustomerScreen }: Props) {
   const { t, pick } = useI18n();
   const { me, can, lock, signOut, switchOutlet } = useSession();
   const tabs = {
@@ -170,9 +172,16 @@ export function TopBar({ view, views, board, offline, readyCount, onView, onDraw
           </div>
         </div>
         {offline && (
-          <p role="alert" className="bg-red-600 text-white text-xs font-semibold px-4 py-1.5 text-center flex items-center justify-center gap-2">
-            <WifiOff className="w-3.5 h-3.5" /> {t('No connection. What you see may be out of date.')}
-          </p>
+          <div role="alert" className="bg-red-600 text-white text-xs font-semibold px-4 py-1.5 text-center flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-2">
+              <WifiOff className="w-3.5 h-3.5" /> {t('No connection. What you see may be out of date.')}
+            </span>
+            {onSellOffline && (
+              <button type="button" onClick={onSellOffline} className="min-h-[40px] px-4 rounded-lg bg-white text-red-700 text-sm font-bold">
+                {t('Sell without internet')}
+              </button>
+            )}
+          </div>
         )}
       </header>
       {views.length > 1 && nav(true)}

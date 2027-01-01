@@ -16,6 +16,7 @@ import {
   FileBarChart2,
   FlaskConical,
   LayoutDashboard,
+  LifeBuoy,
   Lock,
   LogOut,
   Maximize2,
@@ -37,8 +38,10 @@ import {
   Users,
   UtensilsCrossed,
   Wallet,
+  WifiOff,
 } from "lucide-react";
 import { ACCENTS, AccentColor, FontScale, useAuth } from "@/components/auth-provider";
+import { Bulletin } from "@/components/bulletin";
 import { LanguageMenu } from "@/components/language-menu";
 import { Badge, Button, Input, Modal, useDismissPopover } from "@/components/ui";
 import { apiFetch, formatKHR } from "@/lib/api";
@@ -242,6 +245,16 @@ const MODULE_GROUPS: NavGroup[] = [
     ],
   },
   {
+    title: "Offline Trading",
+    icon: WifiOff,
+    module: "OFF",
+    items: [
+      { label: "Offline Uploads", href: "/offline/sync", module: "OFF" },
+      { label: "Offline Differences", href: "/offline/conflicts", module: "OFF" },
+      { label: "Offline Settings", href: "/offline/settings", module: "OFF" },
+    ],
+  },
+  {
     title: "Reports & Audit",
     icon: ShieldCheck,
     module: "RPT",
@@ -250,6 +263,18 @@ const MODULE_GROUPS: NavGroup[] = [
       { label: "Audit Log", href: "/rpt/audit-events", module: "RPT" },
       { label: "Bulk Imports", href: "/rpt/imports", module: "RPT" },
       { label: "Print Queue", href: "/rpt/device-jobs", module: "RPT" },
+    ],
+  },
+  {
+    title: "Plan & Help",
+    icon: LifeBuoy,
+    items: [
+      { label: "Subscription", href: "/subscription", module: "SUB" },
+      { label: "Invoices", href: "/subscription/invoices", module: "SUB" },
+      { label: "Plan & Usage", href: "/subscription/usage", module: "PLN" },
+      { label: "Plan & Usage", href: "/subscription/usage", module: "SUB" },
+      { label: "Help & Tickets", href: "/help/tickets", module: "PAD" },
+      { label: "Support Access", href: "/help/access", module: "PAD" },
     ],
   },
 ];
@@ -367,14 +392,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [paletteOpen, searchQuery]);
 
   // Render bare page on /login or standalone /pickup-board when unauthenticated
-  if (pathname === "/login" || pathname === "/invitation" || pathname === "/platform" || pathname.startsWith("/platform/") || (pathname === "/pickup-board" && !user)) {
+  if (pathname === "/login" || pathname === "/invitation" || pathname === "/support-session" || pathname === "/platform" || pathname.startsWith("/platform/") || (pathname === "/pickup-board" && !user)) {
     return <>{children}</>;
   }
 
   const fxRate = Number(tenant?.usd_to_khr_rate || 4000);
 
   const visibleWorkspaces = PRIMARY_WORKSPACES.filter((w) => !w.module || can(w.module, w.action || "view"));
-  const visibleGroups = MODULE_GROUPS.filter((g) => !g.module || can(g.module, "view"));
+  const visibleGroups = MODULE_GROUPS.map((g) => ({
+    ...g,
+    // The same page can be reached with one of two rights, so it is shown once
+    items: g.items.filter((i, n, all) => (!i.module || can(i.module)) && all.findIndex((x) => x.href === i.href && (!x.module || can(x.module))) === n),
+  })).filter((g) => (!g.module || can(g.module, "view")) && g.items.length > 0);
 
   const markAllRead = async () => {
     await apiFetch("/notifications/read-all", { method: "POST" });
@@ -873,6 +902,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
+        <Bulletin />
 
         {/* Page Main Content */}
         <main className="flex-1 px-4 py-6 lg:px-8">

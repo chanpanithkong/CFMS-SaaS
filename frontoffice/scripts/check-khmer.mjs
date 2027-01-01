@@ -32,7 +32,7 @@ for (const file of files('src').filter((f) => /\.tsx?$/.test(f) && !f.endsWith('
   }
   // Labels and lists that are translated where they are shown
   for (const m of src.matchAll(/\blabel: '((?:[^'\\\n]|\\.)*)'/g)) use(m[1], file);
-  for (const block of src.matchAll(/const (?:ERRORS|LINE_NAMES|ROLE_NAMES|REASONS)\b[^=]*= ([{[][\s\S]*?\n?[}\]]);/g))
+  for (const block of src.matchAll(/const (?:ERRORS|LINE_NAMES|ROLE_NAMES|REASONS|STOPS)\b[^=]*= ([{[][\s\S]*?\n?[}\]]);/g))
     for (const m of block[1].matchAll(STRING)) use(m[1], file);
   for (const m of src.matchAll(/setNotice\('([^']+)'\)/g)) use(m[1], file);
 }

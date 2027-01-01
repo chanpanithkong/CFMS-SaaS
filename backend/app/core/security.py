@@ -74,6 +74,11 @@ def create_access_token(
     return _encode(payload, tenant_id)
 
 
+def create_support_token(agent_id: Any, tenant_id: Any, grant_id: Any, expires_at: datetime) -> str:
+    """For one approved support access. The grant in the database is asked again at every request."""
+    return _encode({"sub": str(agent_id), "gid": str(grant_id), "type": "support", "iat": int(datetime.now(timezone.utc).timestamp()), "exp": int(expires_at.timestamp())}, tenant_id)
+
+
 def create_mfa_challenge_token(user_id: str, tenant_id: Any, outlet_id: str | None = None) -> str:
     now = datetime.now(timezone.utc)
     payload = {

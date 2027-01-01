@@ -50,6 +50,10 @@ const ERRORS: Record<string, string> = {
   WORKSPACE_RESTRICTED: 'This workspace is restricted. Selling goes on, but settings cannot be changed.',
   PROFILE_INCOMPLETE: 'The company details are not complete. The owner must fill them in under Settings in the back office.',
   MFA_ENROLMENT_REQUIRED: 'Your role needs a second step at sign in. Set it up on your account page in the back office, then sign in again.',
+  WRONG_OFFLINE: 'That is not correct. Tries left without internet: {tries_left}.',
+  BLOCKED_OFFLINE: 'Too many wrong tries. Connect this tablet to the internet to go on.',
+  UNSYNCED_EVENTS: 'Register {terminal_code} still has receipts that were made without internet. Connect its tablet and wait until they are uploaded, or ask a supervisor.',
+  OPEN_CONFLICTS: 'A supervisor must first decide {conflicts} differences of sales made without internet, in the back office.',
   INVALID_CHALLENGE: 'This step has expired. Sign in again.',
 };
 

@@ -97,6 +97,7 @@ export async function apiFetch<T = any>(
     if (outletId && !h.has("X-Outlet-Id")) {
       h.set("X-Outlet-Id", outletId);
     }
+    h.set("X-Page", window.location.pathname);
     if (options.idempotencyKey) {
       h.set("Idempotency-Key", options.idempotencyKey);
     }
@@ -112,6 +113,10 @@ export async function apiFetch<T = any>(
   }
 
   const json = await res.json().catch(() => ({}));
+  if (json?.code === "SUPPORT_ENDED" && !options.skipAuth) {
+    clearStoredTokens();
+    window.location.assign("/support-session");
+  }
   if (!res.ok) {
     const errObj = json?.error || json?.detail || {};
     throw new ApiClientError({
@@ -127,30 +132,40 @@ export async function apiFetch<T = any>(
   return json as T;
 }
 
-export async function downloadFile(path: string, fallbackFilename: string): Promise<void> {
+export async function readFile(res: Response, fallbackFilename: string): Promise<{ blob: Blob; name: string }> {
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json?.error?.message || `Export failed (${res.status})`);
+  }
+  const match = (res.headers.get("Content-Disposition") || "").match(/filename="?([^"]+)"?/i);
+  return { blob: await res.blob(), name: match?.[1] || fallbackFilename };
+}
+
+export function saveBlob(blob: Blob, name: string) {
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objUrl;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objUrl);
+}
+
+export async function fetchFile(path: string, fallbackFilename = "file"): Promise<{ blob: Blob; name: string }> {
   const url = path.startsWith("/api/") ? path : `/api/v1${path.startsWith("/") ? path : `/${path}`}`;
   const { accessToken, outletId } = getStoredTokens();
   const headers: Record<string, string> = {};
   if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
   if (outletId) headers["X-Outlet-Id"] = outletId;
+  headers["X-Page"] = window.location.pathname;
 
-  const res = await fetch(url, { headers });
-  if (!res.ok) {
-    throw new Error(`Export failed (${res.status})`);
-  }
-  const blob = await res.blob();
-  const disp = res.headers.get("Content-Disposition") || "";
-  const match = disp.match(/filename="?([^"]+)"?/i);
-  const fname = match?.[1] || fallbackFilename;
+  return readFile(await fetch(url, { headers }), fallbackFilename);
+}
 
-  const objUrl = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = objUrl;
-  a.download = fname;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(objUrl);
+export async function downloadFile(path: string, fallbackFilename: string): Promise<void> {
+  const { blob, name } = await fetchFile(path, fallbackFilename);
+  saveBlob(blob, name);
 }
 
 export function formatUSD(amount: number | string | null | undefined): string {

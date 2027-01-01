@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   ...(basePath ? { basePath } : {}),
   ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const } : {}),
   poweredByHeader: false,
+  async headers() {
+    // The worker sits below the start page, so it needs leave to serve it too
+    return [{ source: '/sw.js', headers: [{ key: 'Service-Worker-Allowed', value: basePath || '/' }, { key: 'Cache-Control', value: 'no-cache' }] }];
+  },
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${apiOrigin}/api/v1/:path*`, basePath: false as const }];
   },

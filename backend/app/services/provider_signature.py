@@ -32,7 +32,8 @@ def sign_event(event: dict[str, Any], secret: str | None = None) -> str:
     return hmac.new(key.encode("utf-8"), signed_text(event).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def signature_is_valid(event: dict[str, Any], signature: str | None) -> bool:
-    if not settings.PAYMENT_WEBHOOK_SECRET or not signature:
+def signature_is_valid(event: dict[str, Any], signature: str | None, secret: str | None = None) -> bool:
+    key = settings.PAYMENT_WEBHOOK_SECRET if secret is None else secret
+    if not key or not signature:
         return False
-    return hmac.compare_digest(sign_event(event), signature.strip().lower())
+    return hmac.compare_digest(sign_event(event, key), signature.strip().lower())

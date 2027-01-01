@@ -13,7 +13,8 @@ bcrypt==4.0.1
 pyotp==2.9.0
 python-multipart==0.0.20
 openpyxl==3.1.5
-reportlab==4.2.5
+reportlab==4.5.1
+uharfbuzz==0.57.0
 pillow==13.0.0
 httpx==0.28.1
 boto3==1.35.90

@@ -14,12 +14,15 @@ from app.core.config import settings
 from app.core.database import AsyncSessionLocal, Base, ControlSessionLocal, engine, sessions_for
 from app.core.exceptions import register_exception_handlers
 from app.core.rls import problems
+from app.core.support_mask import CompanyResponses
 from app.core.tenancy import UNREACHABLE
 import app.models  # noqa: F401
 from app.models.iam_mnu_prc import Tenant
+from app.services.billing import run_all
 from app.services.company import apply_due_change
 from app.services.housekeeping import run_checks
 from app.services.messaging import run_messaging
+from app.services.operations import control_checks, last_activity, save_health
 from app.services.platform_audit import record_platform_event
 from app.services.provisioning import ensure_plans
 from app.services.seed import seed_initial_data
@@ -39,8 +42,13 @@ async def _open_companies() -> list[uuid.UUID]:
         return [t.id for t in tenants if t.status not in UNREACHABLE | {"suspended"}]
 
 
-async def _for_every_company(stop_event: asyncio.Event, seconds: float, what: str, job: Callable[[uuid.UUID], Awaitable[None]]) -> None:
+async def _for_every_company(stop_event: asyncio.Event, seconds: float, what: str, job: Callable[[uuid.UUID], Awaitable[None]], first: Callable[[], Awaitable[None]] | None = None) -> None:
     while not stop_event.is_set():
+        if first is not None:
+            try:
+                await first()
+            except Exception:
+                logger.exception("%s failed for the platform; it runs again shortly.", what)
         try:
             for tenant_id in await _open_companies():
                 # A fault at one company never stops the work for the others
@@ -78,6 +86,39 @@ async def _messaging_worker(stop_event: asyncio.Event) -> None:
     await _for_every_company(stop_event, 10.0, "Sending messages", send)
 
 
+async def _operations_worker(stop_event: asyncio.Event) -> None:
+    """Every minute: support targets, ended accesses, the status page, and the health of each company (FR-182 to FR-184)."""
+
+    async def measure(tenant_id: uuid.UUID) -> None:
+        now = datetime.now(timezone.utc)
+        async with sessions_for(tenant_id)() as session:
+            activity = await last_activity(session, now)
+        async with ControlSessionLocal() as control:
+            await save_health(control, tenant_id, activity, now)
+            await control.commit()
+
+    async def for_the_platform() -> None:
+        async with ControlSessionLocal() as control:
+            await control_checks(control, datetime.now(timezone.utc))
+            await control.commit()
+
+    await _for_every_company(stop_event, 60.0, "Measuring", measure, first=for_the_platform)
+
+
+async def _billing_worker(stop_event: asyncio.Event) -> None:
+    """Every ten minutes: trials, renewals and overdue invoices. Each step has its day, so running it often changes nothing (FR-155 to FR-163)."""
+    while not stop_event.is_set():
+        try:
+            async with ControlSessionLocal() as control:
+                await run_all(control, datetime.now(timezone.utc))
+        except Exception:
+            logger.exception("Billing failed; it runs again shortly.")
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=600.0)
+        except asyncio.TimeoutError:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if engine.dialect.name == "sqlite":
@@ -98,7 +139,7 @@ async def lifespan(app: FastAPI):
             await seed_initial_data(session)
 
     stop_event = asyncio.Event()
-    workers = [asyncio.create_task(_housekeeping_worker(stop_event)), asyncio.create_task(_messaging_worker(stop_event))]
+    workers = [asyncio.create_task(_housekeeping_worker(stop_event)), asyncio.create_task(_messaging_worker(stop_event)), asyncio.create_task(_operations_worker(stop_event)), asyncio.create_task(_billing_worker(stop_event))]
     try:
         yield
     finally:
@@ -123,6 +164,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_middleware(CompanyResponses)
 register_exception_handlers(app)
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 

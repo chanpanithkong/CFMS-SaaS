@@ -47,6 +47,7 @@ from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
     Recipe,
     UsageEvent,
 )
+from app.services.pricing import BillLine, ChargeRule, OfferRule, distribute_exact_minor_units, price_bill  # noqa: F401 - re-exported
 from app.services.company import refuse_receipt_without_profile
 from app.services.sold_out import is_sold_out
 from app.services.common import (
@@ -276,33 +277,14 @@ async def validate_and_resolve_options(
     return chosen_options, group_by_id
 
 
-def distribute_exact_minor_units(total_amount: Decimal, weights: list[Decimal]) -> list[Decimal]:
-    """
-    FR-058 / FR-059 / NFR-31 / TS-074:
-    Distribute total_amount across items/children proportionally without losing a single $0.01 minor unit.
-    Example: $10.00 across [1, 1, 1] -> [3.33, 3.33, 3.34]; $1.00 across [1, 1, 1] -> [0.33, 0.33, 0.34].
-    """
-    n = len(weights)
-    if n == 0:
-        return []
-    target = q_money(total_amount, "0.01")
-    total_w = sum(weights, Decimal("0"))
-    if total_w <= Decimal("0"):
-        weights = [Decimal("1") for _ in range(n)]
-        total_w = Decimal(n)
+async def active_offers(db: AsyncSession, tenant_id: uuid.UUID) -> list[OfferRule]:
+    rows = (await db.execute(select(Offer).where(Offer.tenant_id == tenant_id, Offer.active.is_(True)).order_by(Offer.amount.desc()))).scalars()
+    return [OfferRule(o.code, Decimal(str(o.amount)), o.stacking_code, o.eligibility or {}, o.starts_at, o.ends_at) for o in rows]
 
-    shares: list[Decimal] = []
-    allocated = Decimal("0.00")
-    # The last share with a weight takes the remainder, so a zero-value share never receives a stray cent.
-    last_idx = max(i for i in range(n) if weights[i] > Decimal("0"))
-    for idx in range(n):
-        if idx == last_idx:
-            shares.append(q_money(target - allocated, "0.01"))
-        else:
-            raw_share = (target * weights[idx] / total_w).quantize(Decimal("0.01"), rounding=ROUND_FLOOR)
-            shares.append(raw_share)
-            allocated += raw_share
-    return shares
+
+async def published_charges(db: AsyncSession, tenant_id: uuid.UUID, outlet_id: uuid.UUID) -> list[ChargeRule]:
+    rows = (await db.execute(select(Charge).where(Charge.tenant_id == tenant_id, Charge.outlet_id == outlet_id, Charge.published.is_(True)))).scalars()
+    return [ChargeRule(c.charge_type, Decimal(str(c.rate)), c.basis, c.tax_mode) for c in rows]
 
 
 async def recalculate_check(
@@ -421,25 +403,18 @@ async def recalculate_check(
     for ov in approved_overrides:
         overrides_by_line.setdefault(ov.line_id, []).append(ov)
 
-    line_gross_list: list[Decimal] = []
-    line_override_disc: list[Decimal] = []
-    subtotal = Decimal("0.00")
-    eligible_drink_units = Decimal("0")
-
+    priced: list[BillLine] = []
     for cl in existing_cl:
         ol = ol_map.get(cl.line_id)
         if not ol:
-            line_gross_list.append(Decimal("0.00"))
-            line_override_disc.append(Decimal("0.00"))
+            priced.append(BillLine(Decimal("0.00"), Decimal("0"), None))
             continue
         opt_delta_sum = sum(
             (Decimal(str(o.get("price_delta", 0))) * Decimal(str(o.get("quantity", 1))) for o in (ol.option_snapshot or {}).get("options", [])),
             Decimal("0"),
         )
-        effective_unit = Decimal(str(ol.unit_price)) + opt_delta_sum
-        gross = q_money(effective_unit * Decimal(str(cl.quantity)), "0.01")
+        gross = q_money((Decimal(str(ol.unit_price)) + opt_delta_sum) * Decimal(str(cl.quantity)), "0.01")
         cl.gross = gross
-        subtotal += gross
 
         ov_disc = Decimal("0.00")
         if ol.is_comp:
@@ -452,113 +427,15 @@ async def recalculate_check(
                     # Prorate override if check_line has partial quantity
                     ratio = (Decimal(str(cl.quantity)) / Decimal(str(ol.quantity))) if Decimal(str(ol.quantity)) > 0 else Decimal("1")
                     ov_disc += q_money(Decimal(str(ov.amount)) * ratio, "0.01")
-        ov_disc = min(gross, ov_disc)
-        line_gross_list.append(gross)
-        line_override_disc.append(ov_disc)
-
         var = var_map.get(ol.variant_id)
         itm = item_map.get(var.item_id) if var else None
-        cat = (itm.category if itm else "").lower()
-        if any(k in cat for k in ("coffee", "drink", "beverage", "tea", "espresso", "latte")) or not cat:
-            if gross - ov_disc > Decimal("0"):
-                eligible_drink_units += Decimal(str(cl.quantity))
+        priced.append(BillLine(gross, Decimal(str(cl.quantity)), itm.category if itm else None, min(gross, ov_disc)))
 
-    # Promotional offers in half-open window [starts_at, ends_at) (FR-021, FR-022)
-    # Stacking policy: an EXCLUSIVE offer never combines with another one, the rest add up; the guest gets the better result.
-    promo_discount = Decimal("0.00")
-    applied_offer_codes: list[str] = []
-    stackable: list[tuple[str, Decimal]] = []
-    exclusive: list[tuple[str, Decimal]] = []
-    if apply_offers and check.parent_id is None:
-        offers = (
-            await db.execute(
-                select(Offer)
-                .where(Offer.tenant_id == check.tenant_id, Offer.active.is_(True))
-                .order_by(Offer.amount.desc())
-            )
-        ).scalars().all()
-        for off in offers:
-            sa = _as_utc(off.starts_at)
-            ea = _as_utc(off.ends_at)
-            # Half-open window [starts_at, ends_at): excluded when ts >= ends_at (AC-022)
-            if sa and ts < sa:
-                continue
-            if ea and ts >= ea:
-                continue
-            elig = off.eligibility or {}
-            req_channels = elig.get("channels")
-            if req_channels and order.channel not in req_channels:
-                continue
-            min_qty = Decimal(str(elig.get("min_qty", 1)))
-            req_cats = [c.lower() for c in elig.get("categories", [])]
-            qualifying_qty = Decimal("0")
-            for idx, cl in enumerate(existing_cl):
-                ol = ol_map.get(cl.line_id)
-                if not ol or (line_gross_list[idx] - line_override_disc[idx]) <= Decimal("0"):
-                    continue
-                var = var_map.get(ol.variant_id)
-                itm = item_map.get(var.item_id) if var else None
-                if not req_cats or (itm and itm.category.lower() in req_cats):
-                    qualifying_qty += Decimal(str(cl.quantity))
-            if qualifying_qty >= min_qty:
-                off_amt = q_money(off.amount, "0.01")
-                if elig.get("discount_type") == "percent":
-                    rem_base = subtotal - sum(line_override_disc, Decimal("0.00"))
-                    off_amt = q_money(rem_base * Decimal(str(off.amount)) / Decimal("100"), "0.01")
-                (exclusive if off.stacking_code == "EXCLUSIVE" else stackable).append((off.code, off_amt))
-        promo_discount = sum((amt for _, amt in stackable), Decimal("0.00"))
-        applied_offer_codes = [code for code, _ in stackable]
-        if exclusive:
-            best_code, best_amt = max(exclusive, key=lambda o: o[1])
-            if best_amt >= promo_discount:
-                promo_discount, applied_offer_codes = best_amt, [best_code]
-
-    remaining_after_ov = [max(Decimal("0.00"), g - d) for g, d in zip(line_gross_list, line_override_disc)]
-    max_promo = sum(remaining_after_ov, Decimal("0.00"))
-    promo_discount = min(promo_discount, max_promo)
-    promo_shares = distribute_exact_minor_units(promo_discount, remaining_after_ov)
-
-    total_discount = Decimal("0.00")
-    for idx, cl in enumerate(existing_cl):
-        line_disc = line_override_disc[idx] + (promo_shares[idx] if idx < len(promo_shares) else Decimal("0.00"))
-        cl.allocated_discount = q_money(line_disc, "0.01")
-        cl.net = q_money(line_gross_list[idx] - cl.allocated_discount, "0.01")
-        total_discount += cl.allocated_discount
-
-    discounted_net = q_money(subtotal - total_discount, "0.01")
-
-    # Outlet published charges (FR-023, FR-024, TS-076)
-    charges = (
-        await db.execute(
-            select(Charge).where(
-                Charge.tenant_id == check.tenant_id,
-                Charge.outlet_id == check.outlet_id,
-                Charge.published.is_(True),
-            )
-        )
-    ).scalars().all()
-
-    service_amt = Decimal("0.00")
-    exclusive_tax_amt = Decimal("0.00")
-    inclusive_tax_amt = Decimal("0.00")
-
-    for ch in charges:
-        if ch.charge_type == "service":
-            service_amt += q_money(discounted_net * Decimal(str(ch.rate)), "0.01")
-
-    for ch in charges:
-        if ch.charge_type == "tax":
-            rate = Decimal(str(ch.rate))
-            basis_val = (discounted_net + service_amt) if ch.basis in {"service_inclusive", "net_plus_service"} else discounted_net
-            if ch.tax_mode == "inclusive":
-                # FR-024 / AC-024: $11.00 inclusive at 10% -> $10.00 net + $1.00 tax
-                inc_tax = q_money(basis_val - (basis_val / (Decimal("1") + rate)), "0.01")
-                inclusive_tax_amt += inc_tax
-            else:
-                exclusive_tax_amt += q_money(basis_val * rate, "0.01")
-
-    total_tax = q_money(exclusive_tax_amt + inclusive_tax_amt, "0.01")
-    grand_total = q_money(discounted_net + service_amt + exclusive_tax_amt, "0.01")
+    offers = await active_offers(db, check.tenant_id) if apply_offers else []
+    bill = price_bill(priced, offers, await published_charges(db, check.tenant_id, check.outlet_id), order.channel, ts)
+    for cl, line, discount in zip(existing_cl, priced, bill.line_discounts):
+        cl.allocated_discount = discount
+        cl.net = q_money(line.gross - discount, "0.01")
 
     # Recompute applied payments
     applied_tenders = (
@@ -571,20 +448,20 @@ async def recalculate_check(
     ).scalar_one()
     paid_dec = q_money(applied_tenders, "0.01")
 
-    check.subtotal = subtotal
-    check.discount = total_discount
-    check.service = service_amt
-    check.tax = total_tax
-    check.total = grand_total
+    check.subtotal = bill.subtotal
+    check.discount = bill.discount
+    check.service = bill.service
+    check.tax = bill.tax
+    check.total = bill.total
     check.paid_total = paid_dec
-    check.balance_due = max(Decimal("0.00"), q_money(grand_total - paid_dec, "0.01"))
+    check.balance_due = max(Decimal("0.00"), q_money(bill.total - paid_dec, "0.01"))
     check.pricing_snapshot = {
         "calculated_at": ts.isoformat(),
-        "applied_offers": applied_offer_codes,
-        "discounted_net": str(discounted_net),
-        "inclusive_tax": str(inclusive_tax_amt),
-        "exclusive_tax": str(exclusive_tax_amt),
-        "service_charge": str(service_amt),
+        "applied_offers": bill.offers,
+        "discounted_net": str(bill.discounted_net),
+        "inclusive_tax": str(bill.inclusive_tax),
+        "exclusive_tax": str(bill.exclusive_tax),
+        "service_charge": str(bill.service),
         "apply_offers": apply_offers,
     }
     if paid_dec > Decimal("0") and check.balance_due > Decimal("0"):
@@ -862,6 +739,7 @@ async def start_ticket_item_and_issue_recipe(
     ticket_item: TicketItem,
     actor_id: uuid.UUID,
     actor_name: str,
+    made_at: datetime | None = None,
 ) -> dict[str, Any]:
     """
     FR-015, FR-016, FR-049, FR-075, FR-079, FR-083, FR-084, TS-023, TS-036, TS-067..TS-069, TS-080, TS-083:
@@ -869,6 +747,7 @@ async def start_ticket_item_and_issue_recipe(
     - Applies frozen recipe + option substitutions ('replace') and additions ('add').
     - Allocates FEFO eligible lots in the outlet (excluding quarantined & expired lots).
     - Rolls back if any ingredient has insufficient eligible stock.
+    - `made_at`: already made and sold without internet (BR-OFF-03). What is in stock is issued, what is missing is returned under "shortages".
     """
     # Two devices pressing start at once are serialised on the item row, so the second one sees the first one's issue.
     await db.execute(
@@ -907,7 +786,7 @@ async def start_ticket_item_and_issue_recipe(
     order = (await db.execute(select(Order).where(Order.id == ol.order_id))).scalar_one()
     outlet = (await db.execute(select(Outlet).where(Outlet.id == ticket.outlet_id))).scalar_one()
     # Stock leaves on the day it is prepared; an order opened yesterday must not use a lot that expired today.
-    today_bdate = max(order.business_date, compute_trading_date(zone_name=outlet.zone, cutoff_hhmm=outlet.trading_cutoff))
+    today_bdate = max(order.business_date, compute_trading_date(made_at, outlet.zone, outlet.trading_cutoff))
 
     display_meta = ticket_item.item_display or {}
     recipe_id_str = display_meta.get("recipe_id") or (str(ol.recipe_id) if ol.recipe_id else None)
@@ -915,7 +794,7 @@ async def start_ticket_item_and_issue_recipe(
     if recipe_id_str:
         recipe = (await db.execute(select(Recipe).where(Recipe.id == uuid.UUID(recipe_id_str)))).scalar_one_or_none()
     if recipe is None:
-        recipe = await resolve_active_recipe(db, ticket_item.tenant_id, ol.variant_id)
+        recipe = await resolve_active_recipe(db, ticket_item.tenant_id, ol.variant_id, made_at)
 
     # Build base ingredient requirements in base units
     # Map: ingredient_id -> {"qty": Decimal, "component_id": UUID | None}
@@ -1007,6 +886,7 @@ async def start_ticket_item_and_issue_recipe(
     prep_loc_ids = {loc.id for loc in outlet_locs if loc.location_type == "prep"}
 
     planned_allocations: list[tuple[Ingredient, Lot, Decimal, uuid.UUID | None]] = []
+    shortages: list[dict[str, Any]] = []
 
     for ing_id in sorted(req_by_ing.keys(), key=str):
         req_qty = req_by_ing[ing_id]["qty"]
@@ -1056,7 +936,9 @@ async def start_ticket_item_and_issue_recipe(
                 planned_allocations.append((ing, lot, q_qty(take), comp_id))
                 rem = q_qty(rem - take)
 
-        if rem > Decimal("0"):
+        if rem > Decimal("0") and made_at is not None:
+            shortages.append({"ingredient_id": str(ing.id), "sku": ing.sku, "name": ing.name, "quantity": str(rem), "unit": ing.base_unit})
+        elif rem > Decimal("0"):
             raise AppError(
                 409,
                 "INGREDIENT_SHORTAGE",
@@ -1064,7 +946,7 @@ async def start_ticket_item_and_issue_recipe(
                 details={"ingredient_id": str(ing.id), "sku": ing.sku, "shortage": float(rem), "unit": ing.base_unit},
             )
 
-    now = datetime.now(timezone.utc)
+    now = made_at or datetime.now(timezone.utc)
     issues_out: list[dict[str, Any]] = []
     total_cogs = Decimal("0.0000")
 
@@ -1150,6 +1032,7 @@ async def start_ticket_item_and_issue_recipe(
         "already_started": False,
         "total_cogs": float(rounded_cogs),
         "issues": issues_out,
+        "shortages": shortages,
     }
 
 
@@ -1159,12 +1042,15 @@ async def finalize_settled_check(
     actor_id: uuid.UUID,
     actor_name: str,
     locale: str = "en",
+    offline_no: str | None = None,
+    issued_at: datetime | None = None,
 ) -> Receipt:
     """
     FR-061, FR-064, FR-107..FR-109, FR-127:
     - Generates single numbered final receipt per settled check.
     - Awards eligible loyalty points once per check (excluding service/tax when configured).
     - Posts balanced sales journal (101 Cash / 102 QR clearing -> 400 Menu sales / 205 Tax & service).
+    - `offline_no`: the receipt was printed without internet with this reserved number and is only recorded here (FR-191).
     - Resolves parent split check & releases table session when all sibling checks are settled.
     """
     outlet = (await db.execute(select(Outlet).where(Outlet.id == check.outlet_id))).scalar_one()
@@ -1182,8 +1068,9 @@ async def finalize_settled_check(
 
     if existing_rcp is None:
         company = (await db.execute(select(Tenant).where(Tenant.id == check.tenant_id))).scalar_one()
-        refuse_receipt_without_profile(company)
-        rcp_no = await next_document_number(
+        if offline_no is None:
+            refuse_receipt_without_profile(company)
+        rcp_no = offline_no or await next_document_number(
             db,
             check.tenant_id,
             outlet.code,
@@ -1207,6 +1094,7 @@ async def finalize_settled_check(
             "company_tax_id": company.tax_id if company.tax_status == "registered" else "",
             "footer_en": company.receipt_footer_en,
             "footer_km": company.receipt_footer_km,
+            **({"offline": True} if offline_no else {}),
             "outlet_code": outlet.code,
             "outlet_name": outlet.name,
             "outlet_name_km": outlet.name_km,
@@ -1245,6 +1133,7 @@ async def finalize_settled_check(
             locale=locale,
             is_final=True,
             template_version=1,
+            issued_at=issued_at or datetime.now(timezone.utc),
         )
         db.add(existing_rcp)
         await db.flush()
@@ -1259,7 +1148,7 @@ async def finalize_settled_check(
                 )
             )
         ).scalar_one_or_none()
-        if prev_job is None:
+        if prev_job is None and offline_no is None:
             db.add(
                 DeviceJob(
                     tenant_id=check.tenant_id,

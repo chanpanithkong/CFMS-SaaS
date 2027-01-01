@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.core.rls import GLOBAL_TABLES, problems, report, tenant_tables
+from app.core.rls import GLOBAL_TABLES, PRICE_LIST, problems, report, tenant_tables
 from tests.conftest import POSTGRES, TEST_DB, pg_url
 from tests.test_companies import two  # noqa: F401
 
@@ -64,8 +64,11 @@ async def test_nothing_is_written_for_another_company(two, role):  # noqa: F811
 async def test_company_role_cannot_reach_operator_data_or_its_own_status(two, role):  # noqa: F811
     with role("fbpos_app") as conn:
         for sql in (
-            *(f"SELECT 1 FROM {t}" for t in sorted(GLOBAL_TABLES)), "UPDATE tenants SET status = 'active'", "UPDATE tenants SET code = 'X'", "INSERT INTO tenant_domains (id) VALUES (gen_random_uuid())",
-            "UPDATE subscriptions SET status = 'active'", "UPDATE audit_events SET actor_ref = 'x'", "DELETE FROM audit_events", "CREATE TABLE x (id int)", "SET ROLE fbpos_control",
+            *(f"SELECT 1 FROM {t}" for t in sorted(GLOBAL_TABLES - set(PRICE_LIST))), *(f"{verb} {t}" for t in PRICE_LIST for verb in ("DELETE FROM", "TRUNCATE")),
+            "UPDATE plans SET monthly_price = 0", "UPDATE plan_features SET limit_value = NULL", "UPDATE addons SET monthly_price = 0", "UPDATE entitlement_overrides SET status = 'approved'",
+            "INSERT INTO entitlement_overrides (id) VALUES (gen_random_uuid())", "INSERT INTO support_grants (id) VALUES (gen_random_uuid())", "UPDATE tenants SET status = 'active'", "UPDATE tenants SET code = 'X'", "INSERT INTO tenant_domains (id) VALUES (gen_random_uuid())",
+            "UPDATE subscriptions SET status = 'active'", "UPDATE platform_invoices SET status = 'paid'", "INSERT INTO platform_payments (id) VALUES (gen_random_uuid())", "UPDATE platform_payments SET status = 'confirmed'",
+            "INSERT INTO credit_notes (id) VALUES (gen_random_uuid())", "DELETE FROM dunning_events", "UPDATE platform_invoice_lines SET line_total = 0", "UPDATE billing_profiles SET billing_name = 'x'", "UPDATE audit_events SET actor_ref = 'x'", "DELETE FROM audit_events", "CREATE TABLE x (id int)", "SET ROLE fbpos_control",
             "ALTER TABLE users DISABLE ROW LEVEL SECURITY",
         ):
             conn.execute(SET, {"t": two.run["tenant_id"]})

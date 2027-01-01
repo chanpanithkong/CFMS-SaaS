@@ -37,6 +37,11 @@ async def enter_tenant(db: AsyncSession, tenant_id: uuid.UUID) -> None:
         await db.execute(_SET_TENANT, {"tenant_id": str(tenant_id)})
 
 
+def leave_tenant(db: AsyncSession) -> None:
+    """After the last company of a job of the control plane, and only between two transactions."""
+    db.info.pop(TENANT_KEY, None)
+
+
 def current_tenant_id(db: AsyncSession) -> uuid.UUID:
     tenant_id = db.info.get(TENANT_KEY)
     if tenant_id is None:
@@ -95,13 +100,26 @@ async def open_workspace(db: AsyncSession, raw_host: str) -> Any:
     raise AppError(404, "WORKSPACE_NOT_FOUND", "There is no page at this address. Check the address with your manager.")
 
 
+async def open_request(db: AsyncSession, request: Any) -> None:
+    """Opens the company of a request and leaves its id where the request counter finds it."""
+    request.state.tenant_id = (await open_workspace(db, request_host(request))).id
+
+
 def workspace(db: AsyncSession) -> Any:
     return db.info[WORKSPACE_KEY]
 
 
-def refuse_if_suspended(tenant: Any) -> None:
-    if tenant is not None and tenant.status_now() == "suspended":
-        raise AppError(403, "WORKSPACE_SUSPENDED", "This workspace is suspended. The owner of the company can contact the provider.")
+# Nobody works here any more. The owner still signs in to pay and to look at the data (BR-SUB-05)
+STOPPED = {"suspended", "closing"}
+OWNER_WRITES = ("/api/v1/auth/", "/api/v1/billing/", "/api/v1/support/")
+
+
+def refuse_if_suspended(tenant: Any, roles: Any = (), request: Any = None) -> None:
+    if tenant is None or tenant.status_now() not in STOPPED:
+        return
+    if "OWN" in roles and (request is None or request.method == "GET" or request.url.path.startswith(OWNER_WRITES)):
+        return
+    raise AppError(403, "WORKSPACE_SUSPENDED", "This workspace is suspended. Its owner can sign in to pay and to look at the data.")
 
 
 def utc(value: datetime) -> datetime:

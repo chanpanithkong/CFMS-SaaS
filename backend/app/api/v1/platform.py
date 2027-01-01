@@ -35,11 +35,12 @@ from app.services.platform_audit import first_broken_row, record_platform_event
 from app.services.provisioning import STEPS, execute, renew_invitation, start_run, workspace_url
 
 # Section 7 of the SRS: what each platform role may do. These roles never exist inside a company, nor the other way round.
+# PAD of the SRS is split by resource (section 16.6): TCK tickets and access, NTC notices, INC incidents, FLG releases, USR platform users; PAD = health and audit.
 PLATFORM_ROLES: dict[str, tuple[str, dict[str, str]]] = {
-    "PADM": ("Platform administrator", {"TEN": "VCUDM", "PAD": "VCUDM", "DGV": "VCM", "USR": "VCUM"}),
-    "PSUP": ("Support agent", {"TEN": "V", "PAD": "V"}),
-    "PFIN": ("Platform billing officer", {"TEN": "V", "PAD": "V"}),
-    "POPS": ("Platform operations engineer", {"TEN": "V", "PAD": "V", "DGV": "VCM"}),
+    "PADM": ("Platform administrator", {"TEN": "VCUDM", "PLN": "VCUM", "PAD": "VM", "TCK": "VUM", "NTC": "VCUM", "INC": "VCUM", "FLG": "VCUM", "DGV": "VCM", "USR": "VCUM", "SUB": "V"}),
+    "PSUP": ("Support agent", {"TEN": "V", "PLN": "V", "PAD": "V", "TCK": "VCUM", "NTC": "V", "INC": "V"}),
+    "PFIN": ("Platform billing officer", {"TEN": "V", "PLN": "V", "SUB": "VCUM", "PAD": "V", "TCK": "V", "NTC": "V", "INC": "V"}),
+    "POPS": ("Platform operations engineer", {"TEN": "V", "PAD": "V", "TCK": "V", "NTC": "VCUM", "INC": "VCUM", "FLG": "V", "DGV": "VCM"}),
 }
 SETUP_MINUTES = 15
 
@@ -217,7 +218,7 @@ async def _company_rows(db: AsyncSession, request: Request, tenants: list[Tenant
 
 @router.get("/tenants")
 async def list_tenants(
-    request: Request, q: str = "", status: str = "", paging: tuple[int, int] = Depends(_paging), ctx: PlatformContext = Depends(require_platform("TEN:V"))
+    request: Request, q: str = "", status: str = "", plan: str = "", paging: tuple[int, int] = Depends(_paging), ctx: PlatformContext = Depends(require_platform("TEN:V"))
 ):
     page, size = paging
     stmt = select(Tenant)
@@ -227,6 +228,8 @@ async def list_tenants(
         stmt = stmt.where(or_(func.lower(Tenant.name).like(like), func.lower(Tenant.code).like(like), Tenant.id.in_(by_host)))
     if status:
         stmt = stmt.where(Tenant.status == status)
+    if plan:
+        stmt = stmt.where(Tenant.id.in_(select(Subscription.tenant_id).join(Plan, Plan.id == Subscription.plan_id).where(Plan.code == plan)))
     total = (await ctx.db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (await ctx.db.execute(stmt.order_by(Tenant.created_at.desc()).offset((page - 1) * size).limit(size))).scalars().all()
     return page_response(await _company_rows(ctx.db, request, list(rows)), total, page, size)
@@ -315,12 +318,6 @@ def _run(run: ProvisioningRun) -> dict[str, Any]:
 async def _run_answer(ctx: PlatformContext, request: Request, run: ProvisioningRun, token: str | None) -> dict[str, Any]:
     url = await _invitation_url(ctx.db, request, run.tenant_id, token) if token and run.status == "completed" else None
     return ok({**_run(run), "invitation_url": url})
-
-
-@router.get("/plans")
-async def list_plans(ctx: PlatformContext = Depends(require_platform("TEN:V"))):
-    rows = (await ctx.db.execute(select(Plan).where(Plan.published_at.is_not(None), Plan.retired_at.is_(None)).order_by(Plan.monthly_price))).scalars()
-    return ok([{"code": p.code, "version": p.version, "monthly_price": p.monthly_price, "annual_price": p.annual_price, "currency": p.currency} for p in rows])
 
 
 @router.get("/provisioning-runs")

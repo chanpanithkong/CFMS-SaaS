@@ -37,6 +37,7 @@ from app.models.iam_mnu_prc import (
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import AuditEvent, Customer, Ingredient, Lot
 from app.schemas.common import ok, serialize_model
 from app.services.common import record_audit_event
+from app.services.entitlements import refuse_beyond_limit, take_place
 from app.services import messaging
 from app.services.backups import backup_status, saved_backups
 from app.services.storage_service import check_minio_health
@@ -143,6 +144,8 @@ async def create_outlet(
         table_service_policy=str(payload.get("table_service_policy") or "postpay"),
     )
     _check_outlet_settings(outlet.zone, outlet.trading_cutoff, outlet.base_currency, outlet.counter_service_policy, outlet.table_service_policy)
+    if outlet.active:
+        await take_place(db, "max_outlets")
     db.add(outlet)
     await db.flush()
     # Auto-grant creator ADM & LEAD on the newly created outlet
@@ -182,6 +185,10 @@ async def update_outlet(
         raise AppError(404, "NOT_FOUND", "Outlet not found.")
     check_row_version(outlet, payload)
     before = serialize_model(outlet)
+    if payload.get("active") and not outlet.active:
+        await take_place(db, "max_outlets")
+    elif payload.get("active") is not False:
+        await refuse_beyond_limit(db, "max_outlets", outlet)
     for f in ("name", "name_km", "zone", "trading_cutoff", "base_currency", "address", "phone", "counter_service_policy", "table_service_policy", "active"):
         if f in payload and payload[f] is not None:
             setattr(outlet, f, payload[f])
@@ -210,6 +217,8 @@ async def activate_outlet(
     if payload.get("zone"):
         outlet.zone = str(payload["zone"])
     _check_outlet_settings(outlet.zone, outlet.trading_cutoff, outlet.base_currency)
+    if not outlet.active:
+        await take_place(db, "max_outlets")
     outlet.active = True
     outlet.row_version += 1
     await record_audit_event(db, ctx.tenant_id, ctx.user.login_name, "OUTLET_ACTIVATED", str(outlet.id), serialize_model(outlet), outlet_id=outlet.id)
@@ -272,6 +281,8 @@ async def create_terminal(
         enabled=bool(payload.get("enabled", True)),
         paired_at=datetime.now(timezone.utc),
     )
+    if term.enabled:
+        await take_place(db, "max_terminals")
     db.add(term)
     await db.flush()
     await record_audit_event(db, ctx.tenant_id, ctx.user.login_name, "TERMINAL_CREATED", str(term.id), serialize_model(term), outlet_id=oid)
@@ -306,6 +317,10 @@ async def update_terminal(
     if not term:
         raise AppError(404, "NOT_FOUND", "Terminal not found.")
     check_row_version(term, payload)
+    if payload.get("enabled") and not term.enabled and term.revoked_at is None:
+        await take_place(db, "max_terminals")
+    elif payload.get("enabled") is not False:
+        await refuse_beyond_limit(db, "max_terminals", term)
     for f in ("name", "printer_profile", "enabled"):
         if f in payload and payload[f] is not None:
             setattr(term, f, payload[f])
@@ -333,6 +348,8 @@ async def pair_terminal(
         if not outlet or not outlet.active:
             raise AppError(409, "INVALID_OUTLET", "Target outlet is missing or inactive.")
         term.outlet_id = oid
+    if not term.enabled or term.revoked_at is not None:
+        await take_place(db, "max_terminals")
     term.enabled = True
     term.paired_at = datetime.now(timezone.utc)
     term.revoked_at = None
@@ -427,6 +444,8 @@ async def create_user(
         discount_ceiling=Decimal(str(payload.get("discount_ceiling", "1.00"))),
         default_outlet_id=uuid.UUID(str(payload["default_outlet_id"])) if payload.get("default_outlet_id") else ctx.active_outlet_id,
     )
+    if usr.enabled:
+        await take_place(db, "max_users")
     db.add(usr)
     await db.flush()
     if payload.get("role_code") and (payload.get("outlet_id") or usr.default_outlet_id):
@@ -462,6 +481,10 @@ async def update_user(
     if not usr:
         raise AppError(404, "NOT_FOUND", "User not found.")
     check_row_version(usr, payload)
+    if payload.get("enabled") is True and not usr.enabled:
+        await take_place(db, "max_users")
+    elif payload.get("enabled") is not False:
+        await refuse_beyond_limit(db, "max_users", usr)
     for f in ("full_name", "full_name_km", "email"):
         if f in payload and payload[f] is not None:
             setattr(usr, f, payload[f])

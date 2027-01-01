@@ -1,4 +1,6 @@
-from pydantic import model_validator
+from decimal import Decimal
+
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +25,22 @@ class Settings(BaseSettings):
     # The code of that one company when DEPLOYMENT_MODE=dedicated.
     DEDICATED_WORKSPACE: str = ""
     TRIAL_DAYS: int = 14
+    # ── What companies pay the operator (M19) ──
+    # Printed on every invoice. Companies' own details are records of the company and never stand here.
+    OPERATOR_NAME: str = ""
+    OPERATOR_ADDRESS: str = ""
+    OPERATOR_TAX_ID: str = ""
+    # How to pay: bank, account name and number. Printed on the invoice and shown on the page where a company pays.
+    PAYMENT_INSTRUCTIONS: str = ""
+    # 0.10 = 10%, the example of the SRS. A licensed tax adviser confirms the treatment before the first real invoice.
+    SUBSCRIPTION_TAX_RATE: Decimal = Field(Decimal("0.10"), ge=0, le=1)
+    INVOICE_DUE_DAYS: int = Field(7, ge=0, le=60)
+    # Signs the confirmations of the provider that collects subscriptions. Never the one of the tills. Empty = none is connected.
+    SUBSCRIPTION_WEBHOOK_SECRET: str = ""
+    # The longest support access a company can approve (BR-PAD-02). Never more than 4 hours.
+    SUPPORT_GRANT_MAX_HOURS: int = Field(4, ge=1, le=4)
+    # A folder that nginx shows at /status, so the page also works while this server does not. Empty = no page.
+    STATUS_DIR: str = ""
     # Development without nginx only: the pages of `pnpm dev` reach the API through a proxy that changes the Host header
     TRUST_FORWARDED_HOST: bool = False
     # true = also create the demonstration company. Refused on a shared production server (BR-TEN-02).

@@ -4,12 +4,17 @@ SQLite by default. With TEST_POSTGRES_URL=postgresql://<superuser>@localhost:<po
 test runs on PostgreSQL as in production: migrations, forced row-level security, and requests with the two limited roles.
 """
 import os
+import tempfile
 
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 os.environ["PLATFORM_JWT_SECRET_KEY"] = "test-only-platform-key-of-more-than-32-characters"
 os.environ["ALLOW_DEMO_LOGINS"] = "true"
 os.environ["PAYMENT_WEBHOOK_SECRET"] = "test-only-webhook-secret"
 os.environ["PAYMENT_TEST_MODE"] = "true"
+os.environ["SUBSCRIPTION_WEBHOOK_SECRET"] = "test-only-subscription-secret"
+# Files of tests never go to the folder or the object store of a real system on this computer
+os.environ["LOCAL_STORAGE_DIR"] = tempfile.mkdtemp(prefix="cfms-test-files-")
+os.environ["MINIO_ENDPOINT"] = "127.0.0.1:1"
 
 import asyncio  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -28,7 +33,7 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core import rate_limit  # noqa: E402
 from app.core.database import Base, get_control_db, get_db  # noqa: E402
-from app.core.tenancy import open_workspace, request_host  # noqa: E402
+from app.core.tenancy import open_request  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.provisioning import ensure_plans  # noqa: E402
 from app.services.seed import seed_initial_data  # noqa: E402
@@ -36,7 +41,9 @@ from tests.helpers import Api  # noqa: E402
 
 
 POSTGRES = os.environ.get("TEST_POSTGRES_URL", "")
-SEED_DB, TEST_DB = "cfms_test_seed", "cfms_test"
+# Another TEST_DB_NAME lets two runs share one server
+TEST_DB = os.environ.get("TEST_DB_NAME", "cfms_test")
+SEED_DB = f"{TEST_DB}_seed"
 
 
 def pg_url(database: str, role: str | None = None, driver: str = "asyncpg") -> str:
@@ -104,7 +111,7 @@ async def client_and_db(seeded_file, tmp_path):
 
     async def _get_db(request: Request):
         async with app_sessions() as session:
-            await open_workspace(session, request_host(request))
+            await open_request(session, request)
             yield session
 
     async def _get_control_db():

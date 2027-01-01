@@ -97,6 +97,18 @@ export function Input({
   );
 }
 
+export function Textarea({ className = "", placeholder, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const { tr } = useAuth();
+  return (
+    <textarea
+      rows={4}
+      placeholder={placeholder ? tr(placeholder) : undefined}
+      className={`khmer-safe w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:opacity-50 ${className}`}
+      {...rest}
+    />
+  );
+}
+
 // ─── Portal Select (Zero Native OS <select> Popups) ─────────────────────────
 
 export interface SelectOptionItem {
@@ -289,13 +301,13 @@ export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | 
 
 export function statusToTone(status: string | undefined | null): BadgeTone {
   const s = (status || "").toLowerCase();
-  if (["settled", "ready", "fulfilled", "approved", "posted", "confirmed", "applied", "verified", "reconciled", "committed", "validated", "acknowledged", "eligible", "balanced", "active", "delivered"].includes(s))
+  if (["settled", "ready", "fulfilled", "approved", "posted", "confirmed", "applied", "verified", "reconciled", "committed", "validated", "acknowledged", "eligible", "balanced", "active", "delivered", "paid"].includes(s))
     return "success";
-  if (["preparing", "partially_paid", "pending", "pending_review", "requested", "queued", "staged", "frozen", "counted", "dispatched"].includes(s))
+  if (["preparing", "partially_paid", "pending", "pending_review", "requested", "queued", "staged", "frozen", "counted", "dispatched", "review", "cancelling"].includes(s))
     return "warning";
-  if (["cancelled", "rejected", "failed", "disputed", "exception", "quarantined", "expired", "revoked", "suspended", "voided", "disposed", "shortage"].includes(s))
+  if (["cancelled", "rejected", "failed", "disputed", "exception", "quarantined", "expired", "revoked", "suspended", "overdue", "past_due", "voided", "disposed", "shortage"].includes(s))
     return "danger";
-  if (["open", "submitted", "split", "handed_over"].includes(s)) return "info";
+  if (["open", "issued", "trialing", "submitted", "split", "handed_over"].includes(s)) return "info";
   return "neutral";
 }
 

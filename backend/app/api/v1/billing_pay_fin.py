@@ -45,6 +45,7 @@ from app.services.pdf_service import render_receipt_80mm_pdf
 from app.services.provider_signature import signature_is_valid
 from app.core.tenancy import workspace
 from app.services.company import refuse_receipt_without_profile
+from app.services.offline import refuse_close_with_unsynced
 from app.services.pos_engine import distribute_exact_minor_units, finalize_settled_check, recalculate_check
 
 router = APIRouter(tags=["M07 Billing, M08 Payments & M15 Finance"])
@@ -2075,6 +2076,7 @@ async def close_shift(
         raise AppError(404, "NOT_FOUND", "Shift not found.")
     if sh.status == "closed":
         return ok(serialize_model(sh))
+    await refuse_close_with_unsynced(db, sh)
 
     entries = (await db.execute(select(CashEntry).where(CashEntry.shift_id == sh.id))).scalars().all()
     expected = q_money(Decimal(str(sh.float_amount)) + sum((Decimal(str(e.signed_amount)) for e in entries), Decimal("0")))

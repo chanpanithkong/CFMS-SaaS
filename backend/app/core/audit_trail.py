@@ -19,7 +19,7 @@ AUDITED = {
     "Recipe", "Component", "PrepBatch", "Ingredient", "Location", "Lot", "Supplier", "PurchaseOrder", "GoodsReceipt",
     "Transfer", "Waste", "Count", "CountLine", "Adjustment", "Customer", "LoyaltyRule", "PointEvent", "Consent",
     "ChannelOrder", "PickupQueue", "Dispatch", "PartnerSettlement", "ImportBatch", "DeviceJob", "Shift", "CashEntry",
-    "Closing", "Tender", "Refund", "PaymentEvent", "Split", "Remake", "Handoff", "Attachment", "LineOption",
+    "Closing", "Tender", "Refund", "PaymentEvent", "Split", "Remake", "Handoff", "Attachment", "LineOption", "OfflinePolicy",
 }
 SKIPPED_FIELDS = {"id", "tenant_id", "created_at", "created_by", "updated_at", "updated_by", "row_version", "snapshot"}
 # Stock balances move with every sale; the movement ledger already records that.

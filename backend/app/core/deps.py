@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from typing import Any
 import uuid
 from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -22,6 +23,8 @@ from app.core.security import decode_token
 from app.core.tenancy import refuse_if_suspended, workspace
 from app.models.iam_mnu_prc import AuthSession, Grant, RolePermission, Terminal, User
 from app.services.common import record_audit_event
+from app.services.entitlements import OPTIONAL, modules_in_plan
+from app.services.support_session import support_context
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -49,6 +52,9 @@ class CurrentUserContext:
     # Business setting: administrative work needs a second factor from everyone, also from staff who did not set one up.
     admin_2fa_required: bool = False
     workspace_status: str = "active"
+    plan_modules: set[str] = field(default_factory=set)
+    # Set when this is a support agent of the operator, not a member of staff
+    support: dict[str, Any] | None = None
 
     @property
     def can_view_cost(self) -> bool:
@@ -76,7 +82,10 @@ async def compute_effective_permissions(
     db: AsyncSession,
     tenant_id: uuid.UUID,
     role_codes: list[str],
+    plan_modules: set[str] | None = None,
 ) -> dict[str, dict[str, bool]]:
+    """What the roles allow. A module outside the plan of the company allows nothing, so its screens stay hidden (FR-150)."""
+    in_plan = plan_modules if plan_modules is not None else await modules_in_plan(db, tenant_id)
     stmt = select(RolePermission).where(
         RolePermission.tenant_id == tenant_id,
         RolePermission.role_code.in_(role_codes) if role_codes else False,
@@ -103,6 +112,9 @@ async def compute_effective_permissions(
                 for act in PERMISSION_ACTIONS:
                     if base_flags.get(act, False):
                         merged[mc][act] = True
+    for mc in OPTIONAL:
+        if mc not in in_plan:
+            merged[mc] = {a: False for a in PERMISSION_ACTIONS}
     return merged
 
 
@@ -134,7 +146,7 @@ async def get_current_user(
     except ValueError:
         raise AppError(401, "INVALID_TOKEN", "Invalid or expired access token.")
 
-    if payload.get("type") != "access":
+    if payload.get("type") not in {"access", "support"}:
         raise AppError(401, "INVALID_TOKEN_TYPE", "Access token required.")
 
     tenant = workspace(db)
@@ -143,7 +155,8 @@ async def get_current_user(
         await record_audit_event(db, tenant.id, "unknown", "TOKEN_OF_OTHER_WORKSPACE", str(payload.get("sub"))[:64], {"ip": request.client.host if request.client else ""})
         await db.commit()
         raise AppError(401, "INVALID_TOKEN", "Invalid or expired access token.")
-    refuse_if_suspended(tenant)
+    if payload["type"] == "support":
+        return await support_context(db, request, payload, tenant)
 
     try:
         user_uuid = uuid.UUID(str(payload["sub"]))
@@ -208,6 +221,7 @@ async def get_current_user(
     ).scalars().all()
 
     valid_grants = [g for g in grants if grant_is_effective(g, now)]
+    refuse_if_suspended(tenant, {g.role_code for g in valid_grants}, request)
 
     authorized_outlets = sorted({g.outlet_id for g in valid_grants}, key=str)
 
@@ -254,7 +268,8 @@ async def get_current_user(
         }
     )
 
-    permissions = await compute_effective_permissions(db, user.tenant_id, active_roles)
+    plan_modules = await modules_in_plan(db, user.tenant_id)
+    permissions = await compute_effective_permissions(db, user.tenant_id, active_roles, plan_modules)
     mfa_verified = bool(payload.get("mfa_verified", False))
 
     every_role = {g.role_code for g in valid_grants}
@@ -281,6 +296,7 @@ async def get_current_user(
         scope_outlet_ids=scope_outlets,
         workspace_status=tenant.status_now(),
         admin_2fa_required=tenant.require_admin_2fa,
+        plan_modules=plan_modules,
     )
 
 
@@ -302,13 +318,15 @@ def require_permission(module_or_spec: str, action: str | None = None, require_2
     async def dependency(ctx: CurrentUserContext = Depends(get_current_user)) -> CurrentUserContext:
         if not ctx.role_codes:
             raise AppError(403, "NO_ACTIVE_GRANT", "No active non-expired role grant for this outlet (FR-008).")
+        if mod_code in OPTIONAL and mod_code not in ctx.plan_modules:
+            raise AppError(403, "FEATURE_NOT_IN_PLAN", "This part of the system is not in the plan of your company. The owner can look at the plan under Usage and limits.")
         if not ctx.can(mod_code, resolved_action):
             raise AppError(
                 403,
                 "PERMISSION_DENIED",
                 f"Role(s) {','.join(ctx.role_codes)} lack {mod_code}:{resolved_action} permission.",
             )
-        if resolved_action not in {"view", "export"} and mod_code in SETUP_MODULES and ctx.workspace_status in {"restricted", "closing"}:
+        if resolved_action not in {"view", "export"} and mod_code in SETUP_MODULES and ctx.workspace_status == "restricted":
             raise AppError(403, "WORKSPACE_RESTRICTED", "This workspace is restricted. You can go on selling, but settings cannot be changed.")
         # FR-006 / SEC-09: Administrative configuration & grant/permission mutations require 2FA if enforced
         is_admin_mutation = (

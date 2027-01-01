@@ -14,6 +14,8 @@ from app.models.iam_mnu_prc import MessageChannel, Notification, Outlet
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import Ingredient, Location, Lot, Movement, PickupQueue
 from app.services.backups import backup_alert
 from app.services.common import compute_trading_date
+from app.services.entitlements import recount
+from app.services.offline import finish_interrupted
 
 
 async def _notify(db: AsyncSession, tenant_id: uuid.UUID, outlet_id: uuid.UUID | None, category: str, title: str, message: str, href: str, severity: str = "danger") -> int:
@@ -168,9 +170,12 @@ async def run_checks(db: AsyncSession, now: datetime | None = None, with_stock: 
     """All checks for the one company of this session."""
     current_tenant_id(db)
     now = now or datetime.now(timezone.utc)
+    await finish_interrupted(db, now)
     created = await check_station_backlog(db, now) + await check_pending_tenders(db, now) + await check_low_stock(db, now)
     created += await check_drawer_differences(db, now) + await check_ready_orders(db, now) + await check_backups(db, now)
     if with_stock:
         created += await check_stock_drift(db, now)
+    # Last, because it holds the counters that a new terminal or account waits for
+    await recount(db, now)
     await db.commit()
     return created

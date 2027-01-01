@@ -6,11 +6,13 @@ import { ApiError, newKey, post } from '../lib/api';
 import { useApp } from '../lib/app';
 import { money, type Currency } from '../lib/currency';
 import { useI18n } from '../lib/i18n';
+import { tryNow } from '../lib/offline/desk';
 import { since } from '../lib/orders';
 import { useSession } from '../lib/session';
 import type { BoardShift } from '../lib/types';
 import { useBusy } from '../lib/useBusy';
 import { MoneyInput } from './MoneyInput';
+import { OfflineStatus } from './offline/OfflineStatus';
 import { Button, Choice, Empty, Field, inputClass, Modal, Notice } from './ui/kit';
 
 /** Opening and closing the cash drawers. Each till has one drawer in dollars and one in riel. */
@@ -34,6 +36,7 @@ export function DrawerModal({ onClose }: { onClose: () => void }) {
       try {
         await post('/shifts/start', { terminal_id: terminal, currency, float_amount: Number(floats[currency] || 0) }, newKey());
         setFloats((f) => ({ ...f, [currency]: '' }));
+        tryNow();
       } catch (err) {
         setError(errorText(err));
       }
@@ -78,6 +81,8 @@ export function DrawerModal({ onClose }: { onClose: () => void }) {
         ) : (
           <Empty icon={<Wallet className="w-6 h-6" />} title={t('No drawer is open')} text={t('Open a drawer before taking payments.')} />
         )}
+
+        <OfflineStatus />
 
         {mayWork && terminals.length > 0 && (
           <div className="border-t border-zinc-200 pt-4 space-y-4">
@@ -128,6 +133,7 @@ function CloseDrawer({ shift, onBack, onClose }: { shift: BoardShift; onBack: ()
       try {
         await post(`/shifts/${shift.id}/close`, { ...(counted ? { counted: Number(counted) } : {}), disposition_note: note.trim() || null }, newKey());
         setClosed(true);
+        tryNow();
       } catch (err) {
         if (err instanceof ApiError && err.code === 'VARIANCE_REVIEW_REQUIRED') setDifference(Number(err.details.difference));
         else setError(errorText(err));

@@ -129,17 +129,20 @@ interface CallOptions {
   /** Repeating a request with the same key is safe: the server answers with the first result. */
   key?: string;
   auth?: boolean;
+  /** Gives up after this many milliseconds. A dead connection may otherwise hang for minutes. */
+  timeout?: number;
   headers?: Record<string, string>;
 }
 
-export async function api<T = any>(path: string, { method = 'GET', body, key, auth = true, headers }: CallOptions = {}): Promise<T> {
+export async function api<T = any>(path: string, { method = 'GET', body, key, auth = true, headers, timeout = method === 'GET' ? 12_000 : undefined }: CallOptions = {}): Promise<T> {
   const init: RequestInit = {
     method,
     body: body === undefined ? (method === 'GET' ? undefined : '{}') : body instanceof FormData ? body : JSON.stringify(body),
     headers: key ? { 'Idempotency-Key': key } : headers,
   };
   const used = auth ? readStore(KEYS.access) : null;
-  let res = await send(path, init, used);
+  const limited = () => (timeout ? { ...init, signal: AbortSignal.timeout?.(timeout) } : init);
+  let res = await send(path, limited(), used);
   if (res.status === 401 && auth) {
     // Another window may have renewed the sign-in already
     const fresh = readStore(KEYS.access) !== used || (await refreshTokens());
@@ -148,7 +151,7 @@ export async function api<T = any>(path: string, { method = 'GET', body, key, au
       onSignedOut();
       throw new ApiError(401, 'SIGNED_OUT', 'Your sign-in has ended. Please sign in again.');
     }
-    res = await send(path, init, readStore(KEYS.access));
+    res = await send(path, limited(), readStore(KEYS.access));
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {

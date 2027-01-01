@@ -2,7 +2,7 @@
 
 One installation, many café and restaurant companies, each with its own outlets, staff, menu and data. English and Khmer. It follows the SaaS specification in [`docs/`](docs/ICT_BMC_Cafe_and_Food_Beverage_POS_SaaS_SRS_v1.0.md).
 
-**State: phase 1 of 5, the SaaS foundation.** Not built yet, among others: billing and plan limits, support access, own domains, online sign-up, password reset by e-mail and offline trading. [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) lists what is done, partial and open.
+**State: phases 1 to 3 of 5, and offline trading from phase 4.** Not built yet, among others: e-mail to clients, own domains, online sign-up, password reset by e-mail, and export and deletion of one company's data. [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) lists what is done, partial and open.
 
 ---
 
@@ -11,7 +11,8 @@ One installation, many café and restaurant companies, each with its own outlets
 | Address | Who | What |
 |---|---|---|
 | `<workspace>.BASE_DOMAIN` | Staff of one company | Back office; the front office is at `/frontoffice` |
-| `PLATFORM_HOST` + `/platform` | The team that runs the platform | Create, suspend and close companies; platform users; audit and separation checks |
+| `PLATFORM_HOST` + `/platform` | The team that runs the platform | Companies, health, support tickets, invoices and payments, overdue accounts, credit notes, plans and extras, notices and incidents, feature releases, platform users, audit |
+| Any address + `/status/` | Everybody | What works and what does not. nginx shows it alone, also while the application is stopped |
 | Any other address | | "There is no page at this address" |
 
 On your own computer both work without any set-up: `http://lotus.localhost:8082` and `http://platform.localhost:8082/platform`.
@@ -19,6 +20,12 @@ On your own computer both work without any set-up: `http://lotus.localhost:8082`
 - **The address decides the company** before anybody signs in. The same login name may exist in every company, and a sign-in of one company is refused at another.
 - **PostgreSQL enforces the separation** as well as the application: forced row-level security on every company table, with two database roles that own nothing and cannot switch it off. A forgotten filter in the code returns nothing instead of another company's data.
 - **A new company starts empty.** Its owner gets an invitation link, sets up two-factor sign-in, fills in the company details and follows the checklist under *Outlets & Staff > Company & Go-Live*. No receipt is printed before the company details are complete.
+
+- **The plan sets the limits:** outlets, registers and staff accounts are checked when one is added; modules outside the plan are hidden and refused. Selling is never stopped by a limit. Owners see their use and add extras under *Plan & Help > Plan & Usage*.
+- **Support looks in only when the company allows it:** an agent asks from a ticket, the owner or an administrator approves, and the visit is view-only, hides contact details of guests and ends after at most `SUPPORT_GRANT_MAX_HOURS` (4). The company sees every page that was opened.
+- **Companies pay the operator by invoice:** 14 days of trial, then a monthly or yearly plan under *Plan & Help > Subscription*. The owner sends the transfer slip; a **platform billing officer** confirms it in the console. An unpaid invoice brings reminders (day 1, 3, 7), read-only settings (15), no new sales (30) and closing (90). The owner can always sign in to pay. The job runs by itself every ten minutes.
+
+**Before the first real invoice** fill in `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_TAX_ID` and `PAYMENT_INSTRUCTIONS` in `.env`, let a tax adviser confirm `SUBSCRIPTION_TAX_RATE`, and give two people the role *Platform billing officer*: a credit note needs both.
 
 **On the internet** set `BASE_DOMAIN=pos.example.com` and `PLATFORM_HOST=console.example.com`, point the DNS records `*.pos.example.com` and `console.example.com` at the server, and use a wildcard certificate.
 
@@ -42,7 +49,7 @@ On your own computer both work without any set-up: `http://lotus.localhost:8082`
 ```text
 CFMS-SaaS/
 ├── backend/                     # FastAPI + Async SQLAlchemy 2.0 + Alembic + ReportLab/OpenPyXL
-│   ├── alembic/                 # Migrations; 0009 turns one company into many
+│   ├── alembic/                 # Migrations; 0009 turns one company into many, 0010 adds plans and support, 0011 billing
 │   ├── app/
 │   │   ├── api/v1/              # Modular REST routers across the 16 SRS modules, workspace.py and platform.py
 │   │   ├── core/                # Settings, AsyncEngine, sign-in, 13-role RBAC matrix, tenancy.py, rls.py
@@ -58,7 +65,8 @@ CFMS-SaaS/
 ├── frontoffice/                 # Next.js 16 app for tablets and phones: tables, orders, kitchen queue, payments
 ├── nginx/
 │   ├── nginx.conf               # Local HTTP reverse proxy (:80 -> frontend, frontoffice and backend)
-│   └── nginx.tls.conf           # Production TLS 1.2/1.3 + HSTS blueprint
+│   ├── nginx.tls.conf           # Production TLS 1.2/1.3 + HSTS blueprint
+│   └── status/                  # The public status page
 ├── docs/                        # SaaS SRS v1.0 and TRACEABILITY.md
 ├── .env.example                 # Root Docker & application environment template
 ├── ops/                         # Set-up, backup job and restore script
@@ -108,6 +116,16 @@ The system makes its own certificate, so each device asks about it until it trus
 - **Windows:** open the file > Install Certificate > Current User > *Trusted Root Certification Authorities*.
 
 The certificate is valid only for this computer and private network addresses. `nginx/certs/ca.key` signs it: never share that file. Run `ops/setup.ps1` again when the computer's address changed or before the certificate ends (about 27 months); the devices need nothing new. Give the computer a fixed address in the router. Windows Firewall may ask to allow the connection; allow private networks only.
+
+### Selling without internet
+
+Off until the owner switches it on for an outlet under **Offline Trading > Offline Settings** and accepts the risk note. Ask your tax adviser first about the separate receipt series.
+
+1. The cashier opens the front office on the tablet and the dollar drawer. The tablet prepares itself; the drawer window then says "This tablet is ready".
+2. When the connection is gone, tap **Sell without internet** in the red bar. Only cash can be taken, until the first limit is reached: hours, cash or reserved receipts.
+3. Once the connection is back, the receipts are uploaded by themselves. A supervisor decides what did not fit under **Offline Differences**. Only then can the shift be closed.
+
+The tablet needs the `https://` address and must trust the certificate (above): without it the browser neither keeps the app nor encrypts the sales. Do not clear the browser's data while receipts are waiting. If this server stands in the café itself, a cut of the internet does not stop the tablets; offline selling then helps when the server or the Wi-Fi fails.
 
 ---
 
@@ -182,6 +200,8 @@ Keys are stored encrypted and never shown again. Set `MESSAGING_ENABLED=false` o
 | `M15 / FIN` | Shift Close & Double-Entry GL | `/fin/workspace` (**Close Register**), `/fin/shifts`, `/fin/closings`, `/fin/journals` |
 | `M16 / RPT` | 18 Reports, Audit & Device Jobs | `/reports` (**18 Reports + GL**), `/rpt/report-runs`, `/rpt/audit-events`, `/rpt/device-jobs` |
 | `M17 / TEN` | Company, Checklist & Platform | `/company/onboarding`, `/invitation`, `/platform` |
+| `M18 / PLN` | Plans, Limits & Extras | `/subscription/usage`, `/platform/plans` |
+| `M21 / PAD` | Support & Platform Operations | `/help/tickets`, `/help/access`, `/platform/tickets`, `/platform/health`, `/platform/notices`, `/platform/releases` |
 
 ---
 

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System status · ស្ថានភាពប្រព័ន្ធ</title>
+<!-- Shown by nginx alone. It needs no other part of the system, so it also works while the application does not (FR-184). -->
+<style>
+  :root { --bg: #f7f8f7; --card: #fff; --line: #dfe4e1; --text: #1c2421; --soft: #5d6b65; --ok: #177a55; --bad: #b3372f; --warn: #8a5a00; --warn-bg: #fdf3dc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #131715; --card: #1b211e; --line: #323b37; --text: #e8edea; --soft: #9fada6; --ok: #5cc99b; --bad: #f0877f; --warn: #f0c36a; --warn-bg: #33290f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 system-ui, "Noto Sans Khmer", "Khmer OS", "Leelawadee UI", sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 2rem 0 .6rem; }
+  button { font: inherit; font-size: .9rem; padding: .35rem .9rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); color: var(--text); cursor: pointer; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem 1.1rem; margin: .75rem 0; }
+  .all { font-weight: 600; font-size: 1.1rem; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .stale { background: var(--warn-bg); color: var(--warn); }
+  .row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row small, .soft { color: var(--soft); font-size: .85rem; }
+  p { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="title"></h1><button id="language" type="button"></button></header>
+  <div id="page" aria-live="polite"></div>
+</main>
+<script>
+"use strict";
+const TEXT = {
+  en: { title: "System status", other: "ភាសាខ្មែរ", good: "Everything works", bad: "There is a problem", stale: "The system itself does not answer at the moment. This page shows what was known at", none: "No information yet. The system may be starting. Please try again in a few minutes.",
+        now: "Now", parts: "Parts of the system", history: "Last 90 days", empty: "No incidents", works: "Works", broken: "Problem", since: "Since", until: "until", checked: "Checked at",
+        ordering: "Taking orders", payments: "Payments", kitchen: "Kitchen screens", reporting: "Reports", sign_in: "Signing in",
+        investigating: "We are looking for the cause", identified: "We know the cause", monitoring: "Repaired, we are watching", resolved: "Resolved" },
+  km: { title: "ស្ថានភាពប្រព័ន្ធ", other: "English", good: "អ្វីៗដំណើរការធម្មតា", bad: "មានបញ្ហា", stale: "ប្រព័ន្ធមិនឆ្លើយតបនៅពេលនេះទេ។ ទំព័រនេះបង្ហាញព័ត៌មានដែលដឹងនៅ", none: "មិនទាន់មានព័ត៌មានទេ។ ប្រព័ន្ធប្រហែលកំពុងចាប់ផ្តើម។ សូមព្យាយាមម្តងទៀតក្នុងពេលបន្តិចទៀត។",
+        now: "ឥឡូវនេះ", parts: "ផ្នែកនៃប្រព័ន្ធ", history: "៩០ ថ្ងៃចុងក្រោយ", empty: "គ្មានបញ្ហាទេ", works: "ដំណើរការ", broken: "មានបញ្ហា", since: "ចាប់ពី", until: "ដល់", checked: "ពិនិត្យនៅ",
+        ordering: "ការទទួលការកម្មង់", payments: "ការទូទាត់", kitchen: "អេក្រង់ផ្ទះបាយ", reporting: "របាយការណ៍", sign_in: "ការចូលប្រើ",
+        investigating: "យើងកំពុងរកមូលហេតុ", identified: "យើងដឹងមូលហេតុហើយ", monitoring: "បានជួសជុល យើងកំពុងតាមដាន", resolved: "បានដោះស្រាយ" },
+};
+const STALE_AFTER = 5 * 60 * 1000;
+let status = null;
+let language = "en";
+try { language = localStorage.getItem("cfms_locale") === "km" ? "km" : "en"; } catch { /* a private window */ }
+
+const add = (parent, tag, text, cls) => { const e = parent.appendChild(document.createElement(tag)); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const time = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function incident(parent, i, t) {
+  const box = add(parent, "div", "", "box");
+  add(box, "strong", `${t[i.component]} · ${t[i.status]}`, i.resolved_at ? "" : "bad");
+  add(box, "p", i[`message_${language}`]);
+  for (const step of [...i.timeline].reverse()) add(box, "p", `${time(step.at)} · ${t[step.status]}: ${step[language]}`, "soft");
+  add(box, "p", `${t.since} ${time(i.started_at)}${i.resolved_at ? ` ${t.until} ${time(i.resolved_at)}` : ""}`, "soft");
+}
+
+function show() {
+  const t = TEXT[language], page = document.getElementById("page");
+  document.documentElement.lang = language;
+  document.title = document.getElementById("title").textContent = t.title;
+  document.getElementById("language").textContent = t.other;
+  page.replaceChildren();
+  if (!status) return add(page, "div", t.none, "box stale");
+  const stale = Date.now() - new Date(status.generated_at) > STALE_AFTER;
+  if (stale) add(page, "div", `${t.stale} ${time(status.generated_at)}.`, "box stale");
+  else add(page, "div", status.current.length ? t.bad : t.good, `box all ${status.current.length ? "bad" : "ok"}`);
+  if (status.current.length) { add(page, "h2", t.now); status.current.forEach((i) => incident(page, i, t)); }
+  add(page, "h2", t.parts);
+  const parts = add(page, "div", "", "box");
+  for (const c of status.components) {
+    const row = add(parts, "div", "", "row"), name = add(row, "span", t[c.code]);
+    add(name, "br"); add(name, "small", `${c.availability}% · ${t.history}`);
+    if (!stale || !c.ok) add(row, "span", c.ok ? t.works : t.broken, c.ok ? "ok" : "bad");
+  }
+  add(page, "h2", t.history);
+  if (status.history.length) status.history.forEach((i) => incident(page, i, t)); else add(page, "p", t.empty, "soft");
+  add(page, "p", `${t.checked} ${time(status.generated_at)}`, "soft");
+}
+
+async function load() {
+  try {
+    const answer = await fetch("status.json", { cache: "no-store" });
+    if (answer.ok) status = await answer.json();
+  } catch { /* the last known state stays */ }
+  show();
+}
+document.getElementById("language").onclick = () => { language = language === "en" ? "km" : "en"; try { localStorage.setItem("cfms_locale", language); } catch { /* only for this visit */ } show(); };
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

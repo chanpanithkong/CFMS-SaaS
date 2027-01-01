@@ -26,16 +26,31 @@ from app.models.iam_mnu_prc import (
     User,
     Variant,
 )
+from app.models.offline import OfflineBatch, OfflineEvent, OfflineLease, OfflinePolicy, OfflineSnapshot, SyncConflict
 from app.models.platform import (
+    Addon,
+    Announcement,
+    EntitlementOverride,
+    FeatureFlag,
+    Incident,
     LifecycleEvent,
     OnboardingTask,
     Plan,
+    PlanFeature,
     PlatformAuditEvent,
     PlatformUser,
     ProvisioningRun,
+    RequestCount,
     StaffInvitation,
     Subscription,
+    SubscriptionAddon,
+    SupportAccessEvent,
+    SupportGrant,
+    SupportMessage,
+    SupportTicket,
     TenantDomain,
+    TenantHealth,
+    UsageCounter,
 )
 from app.models.flr_ord_kds import (
     Area,
@@ -97,6 +112,12 @@ from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
 )
 
 __all__ = [
+    "OfflineBatch",
+    "OfflineEvent",
+    "OfflineLease",
+    "OfflinePolicy",
+    "OfflineSnapshot",
+    "SyncConflict",
     "LifecycleEvent",
     "OnboardingTask",
     "Plan",

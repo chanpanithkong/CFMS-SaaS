@@ -33,7 +33,7 @@ export default function NewCompanyPage() {
 
   useEffect(() => {
     setOperationKey(newKey());
-    platformFetch("/plans").then((res) => setPlans(res.data)).catch((err) => setBanner({ tone: "danger", text: err?.message }));
+    platformFetch("/plans?offered=true").then((res) => setPlans(res.data)).catch((err) => setBanner({ tone: "danger", text: err?.message }));
   }, []);
 
   const send = async (path: string, body: unknown) => {

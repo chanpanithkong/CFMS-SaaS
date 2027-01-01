@@ -21,6 +21,7 @@ from app.models.platform import LifecycleEvent, OnboardingTask, Plan, PlatformUs
 from app.models.rec_inv_pur_cnt_crm_dlv_rpt import Location
 from app.services.common import record_audit_event
 from app.services.company import TASKS
+from app.services.entitlements import ensure_price_list, ensure_subscription
 from app.services.platform_audit import record_platform_event
 
 logger = logging.getLogger("cfms.provisioning")
@@ -48,6 +49,9 @@ async def ensure_plans(db: AsyncSession) -> None:
         if code not in known:
             db.add(Plan(code=code, monthly_price=Decimal(month), annual_price=Decimal(year), included_outlets=outlets, extra_outlet_price=Decimal(extra), published_at=datetime.now(timezone.utc)))
     await db.flush()
+    await ensure_price_list(db)
+    for tenant in (await db.execute(select(Tenant).where(Tenant.status != "provisioning"))).scalars().all():
+        await ensure_subscription(db, tenant)
 
 
 async def check_address(db: AsyncSession, address: str) -> str:

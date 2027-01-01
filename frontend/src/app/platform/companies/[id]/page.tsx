@@ -7,13 +7,16 @@ import { useAuth } from "@/components/auth-provider";
 import { Banner, BannerState } from "@/components/banner";
 import { InvitationLink } from "@/components/platform/invitation-link";
 import { moment, platformFetch, TENANT_TONES, usePlatform } from "@/components/platform/session";
+import { CompanySubscription } from "@/components/platform/company-subscription";
+import { UsageMeters } from "@/components/usage-meters";
+import { LIMIT_NAMES } from "@/lib/plans";
 import { Badge, Button, FieldLabel, Input, Modal, PageHeader, Section, Select, TableEmpty, Th } from "@/components/ui";
 
 const ACTIONS: Record<string, { label: string; help: string; danger?: boolean }> = {
   activate: { label: "Activate", help: "The trial ends and the company goes on as a client." },
   reactivate: { label: "Reactivate", help: "Works at once." },
   restrict: { label: "Restrict", help: "Selling goes on, settings become read-only. It starts at the next trading cutoff.", danger: true },
-  suspend: { label: "Suspend", help: "Nobody of this company can sign in. It starts at the next trading cutoff, so the open shift can be closed.", danger: true },
+  suspend: { label: "Suspend", help: "Only the owner can sign in, to pay and to look at the data. It starts at the next trading cutoff, so the open shift can be closed.", danger: true },
   close: { label: "Close", help: "Ends the contract. Once closed, the address stays blocked for 12 months.", danger: true },
 };
 const REASONS = [
@@ -43,17 +46,21 @@ export default function CompanyPage() {
   const [action, setAction] = useState<string | null>(null);
   const [reason, setReason] = useState("client_request");
   const [note, setNote] = useState("");
+  const [usage, setUsage] = useState<any | null>(null);
+  const [exception, setException] = useState<any | null>(null);
   const [banner, setBanner] = useState<BannerState>(null);
+  const seesUsage = may("PLN", "V");
 
   const load = useCallback(async () => {
     try {
       const [one, events] = await Promise.all([platformFetch(`/tenants/${id}`), platformFetch(`/tenants/${id}/history`)]);
       setCompany(one.data);
       setHistory(events.data);
+      if (seesUsage) setUsage((await platformFetch(`/tenants/${id}/usage`)).data);
     } catch (err: any) {
       setBanner({ tone: "danger", text: err?.message });
     }
-  }, [id]);
+  }, [id, seesUsage]);
   useEffect(() => void load(), [load]);
 
   const act = async () => {
@@ -66,6 +73,15 @@ export default function CompanyPage() {
     setAction(null);
     setNote("");
     await load();
+  };
+  const propose = async () => {
+    try {
+      await platformFetch("/entitlement-overrides", { body: { ...exception, tenant_id: id } });
+      setException(null);
+      setBanner({ tone: "success", text: "The exception is proposed. Another person approves it under Plans & Extras." });
+    } catch (err: any) {
+      setException({ ...exception, error: err?.message });
+    }
   };
   const renew = async () => {
     try {
@@ -123,6 +139,18 @@ export default function CompanyPage() {
         </dl>
       </Section>
 
+      {usage ? (
+        <Section
+          title="Usage"
+          description={`${usage.plan?.code} · ${tr("Version")} ${usage.plan?.version} · ${usage.period_start} – ${usage.period_end}`}
+          actions={may("PLN", "C") ? <Button size="sm" variant="secondary" onClick={() => setException({ feature_code: "max_terminals", limit_value: "", ends_on: "", reason: "" })}>{tr("Propose Exception")}</Button> : null}
+        >
+          <UsageMeters meters={usage.meters} />
+        </Section>
+      ) : null}
+
+      {may("SUB", "V") && company.plan_code ? <CompanySubscription tenantId={id} onChange={load} /> : null}
+
       <Section title="History" flush>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -171,6 +199,32 @@ export default function CompanyPage() {
             <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        open={exception !== null}
+        onClose={() => setException(null)}
+        title="Propose Exception"
+        subtitle="Another limit for this company until a date. Another person must approve it."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setException(null)}>{tr("Cancel")}</Button>
+            <Button onClick={() => void propose()}>{tr("Propose")}</Button>
+          </>
+        }
+      >
+        {exception ? (
+          <div className="space-y-4">
+            {exception.error ? <Banner value={{ tone: "danger", text: exception.error }} /> : null}
+            <div>
+              <FieldLabel required>Limit</FieldLabel>
+              <Select value={exception.feature_code} onChange={(feature_code) => setException({ ...exception, feature_code })} options={["max_outlets", "max_terminals", "max_users"].map((c) => ({ value: c, label: LIMIT_NAMES[c].label }))} />
+            </div>
+            <div><FieldLabel required>New limit</FieldLabel><Input inputMode="numeric" value={exception.limit_value} onChange={(e) => setException({ ...exception, limit_value: e.target.value })} /></div>
+            <div><FieldLabel required>Ends on</FieldLabel><Input type="date" value={exception.ends_on} onChange={(e) => setException({ ...exception, ends_on: e.target.value })} /></div>
+            <div><FieldLabel required>Reason</FieldLabel><Input value={exception.reason} maxLength={300} onChange={(e) => setException({ ...exception, reason: e.target.value })} /></div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

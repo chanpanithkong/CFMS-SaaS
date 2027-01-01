@@ -21,10 +21,10 @@ const ACTION = '!min-h-[60px] !text-lg flex-1 !px-3';
 type Method = 'cash_usd' | 'cash_khr' | 'qr';
 
 const isWaiting = (p: Tender) => p.method !== 'cash' && ['pending', 'uncertain', 'verified'].includes(p.status);
-const upTo = (value: number, step: number) => Math.ceil(value / step - 1e-9) * step;
+export const upTo = (value: number, step: number) => Math.ceil(value / step - 1e-9) * step;
 
 /** Notes a guest is likely to hand over for this amount. */
-function quickCash(due: number, currency: Currency): number[] {
+export function quickCash(due: number, currency: Currency): number[] {
   const steps = currency === 'USD' ? [1, 5, 10, 20, 50, 100] : [1000, 5000, 10000, 20000, 50000, 100000];
   return [...new Set([due, ...steps.map((s) => upTo(due, s))])].sort((a, b) => a - b).slice(0, 4);
 }

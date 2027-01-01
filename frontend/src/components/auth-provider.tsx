@@ -42,6 +42,8 @@ export interface AuthContextValue {
   activeOutletId: string | null;
   activeOutlet: OutletRecord | null;
   tenant: any | null;
+  /** Set while an agent of the support looks at this workspace. */
+  support: { agent: string; ticket: string; reason: string; expires_at: string } | null;
   locale: Locale;
   theme: ThemeMode;
   accent: AccentColor;
@@ -63,7 +65,7 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const PUBLIC_PATHS = ["/login", "/pickup-board", "/invitation", "/platform"];
+const PUBLIC_PATHS = ["/login", "/pickup-board", "/invitation", "/support-session", "/platform"];
 // BR-AUT-03: until the second factor is set up, the server answers these roles only on their account page
 const SECOND_FACTOR_ROLES = ["OWN", "ADM", "FIN"];
 
@@ -82,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [terminals, setTerminals] = useState<any[]>([]);
   const [activeOutletId, setActiveOutletId] = useState<string | null>(null);
   const [tenant, setTenant] = useState<any | null>(null);
+  const [support, setSupport] = useState<AuthContextValue["support"]>(null);
   const [idleLocked, setIdleLocked] = useState(false);
 
   const [locale, setLocaleState] = useState<Locale>("en");
@@ -147,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setTerminals(bundle.terminals || []);
     setActiveOutletId(bundle.active_outlet_id || null);
     if (bundle.tenant) setTenant(bundle.tenant);
+    setSupport(null);
   }, []);
 
   const refreshMe = useCallback(async () => {
@@ -169,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setTerminals(res.data.terminals || []);
         setActiveOutletId(res.data.active_outlet_id || null);
         setTenant(res.data.tenant || null);
+        setSupport(res.data.support || null);
       }
     } catch {
       clearStoredTokens();
@@ -196,7 +201,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // SEC-10: Inactive terminal auto-lock preserving server-side check
   useEffect(() => {
-    if (!user) return;
+    // An agent of the support has no password here; the access ends by itself
+    if (!user || support) return;
     const idleMins = Number(tenant?.idle_lock_minutes || 15);
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
@@ -210,7 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(timer);
       evs.forEach((ev) => window.removeEventListener(ev, reset));
     };
-  }, [user, tenant]);
+  }, [user, tenant, support]);
 
   const setActiveOutlet = useCallback(
     async (outletId: string) => {
@@ -277,6 +283,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       activeOutletId,
       activeOutlet,
       tenant,
+      support,
       locale,
       theme,
       accent,
@@ -309,6 +316,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       activeOutletId,
       activeOutlet,
       tenant,
+      support,
       locale,
       theme,
       accent,

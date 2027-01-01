@@ -9,14 +9,17 @@ import { KitchenView } from '../components/KitchenView';
 import { currentOrder, OrderView } from '../components/OrderView';
 import { PaymentModal } from '../components/PaymentModal';
 import { CardPage, LockScreen, SignIn } from '../components/SignIn';
+import { OfflineDesk } from '../components/offline/OfflineDesk';
 import { PinModal } from '../components/PinModal';
 import { SoldOutModal } from '../components/SoldOutModal';
 import { TopBar, type View } from '../components/TopBar';
-import { Button, Notice } from '../components/ui/kit';
+import { Button, Modal, Notice } from '../components/ui/kit';
 import { api, ApiError } from '../lib/api';
 import { AppContext, type AppContextValue, type Target } from '../lib/app';
 import { useGuestScreen, type GuestPayment } from '../lib/guestScreen';
 import { useI18n } from '../lib/i18n';
+import { keepReady, loadDesk, useDesk } from '../lib/offline/desk';
+import { keepApp } from '../lib/offline/app-shell';
 import { isPaid, orderStage } from '../lib/orders';
 import { SessionProvider, useSession } from '../lib/session';
 import type { Board, BoardOrder, MenuItem } from '../lib/types';
@@ -25,11 +28,31 @@ import { Spinner } from '../lib/useBusy';
 const POLL_MS = 5000;
 const MENU_MS = 60_000;
 
+/** Since when there is no answer; the sales made in between carry it. Outside the screen, which the lock takes away. */
+let lostAt: number | null = null;
+
 export default function Page() {
+  useEffect(keepApp, []);
   return (
     <SessionProvider>
+      <MustStay />
       <Staff />
     </SessionProvider>
+  );
+}
+
+/** Receipts made without internet must reach the server before this person leaves the tablet. */
+function MustStay() {
+  const { t } = useI18n();
+  const { mustStay, stayed } = useSession();
+  const { waiting } = useDesk();
+  if (!mustStay) return null;
+  return (
+    <Modal title={t('You cannot sign out yet')} onClose={stayed}>
+      <p className="text-base">
+        {t('{count} receipts made without internet are still on this tablet. Connect it to the internet and wait until they are uploaded. Until then, lock the screen.', { count: waiting })}
+      </p>
+    </Modal>
   );
 }
 
@@ -77,7 +100,8 @@ function Staff() {
 
 function Workspace() {
   const { t, errorText } = useI18n();
-  const { can, pinOffered, closePinOffer } = useSession();
+  const { me, can, pinOffered, closePinOffer } = useSession();
+  const desk = useDesk();
   const views = useMemo(
     () => [...(can('ORD') && (can('FLR') || can('BIL')) ? ['floor'] : []), ...(can('ORD', 'execute') && can('MNU') ? ['order'] : []), ...(can('KDS') ? ['kitchen'] : [])] as View[],
     [can],
@@ -86,7 +110,12 @@ function Workspace() {
   const [target, setTarget] = useState<Target>({ kind: 'takeaway' });
   const [board, setBoard] = useState<Board | null>(null);
   const [failed, setFailed] = useState('');
-  const [offline, setOffline] = useState(false);
+  const [offline, setOfflineState] = useState(false);
+  const setOffline = useCallback((lost: boolean) => {
+    lostAt = lost ? (lostAt ?? Date.now()) : null;
+    setOfflineState(lost);
+  }, []);
+  const [selling, setSelling] = useState(false);
   const [now, setNow] = useState(0);
   const [menu, setMenu] = useState<Record<string, MenuItem[]>>({});
   const [paying, setPaying] = useState<BoardOrder | null>(null);
@@ -115,7 +144,15 @@ function Workspace() {
       setFailed('');
     }
     return boardRef.current!;
+  }, [setOffline]);
+
+  // The offline lease of this tablet: kept fresh while the server answers, and receipts go up as soon as it does again
+  useEffect(() => {
+    void loadDesk();
   }, []);
+  useEffect(() => {
+    if (board && me && !offline) void keepReady(board, me, { take: can('OFF', 'create') && can('PAY', 'create'), renew: can('OFF', 'execute') });
+  }, [board, me, offline, can]);
 
   useEffect(() => {
     let stopped = false;
@@ -216,9 +253,18 @@ function Workspace() {
     );
   }, [menu, soldOutKey]);
 
+  const maySell = Boolean(desk.held && desk.snapshot && me && desk.held.limits.user === me.user.id && can('PAY', 'create'));
+  // Opened without internet: there is no board, only what this tablet keeps
+  const onlyOffline = maySell && !board && offline;
+  useEffect(() => {
+    if (onlyOffline) setSelling(true);
+  }, [onlyOffline]);
   const guestOrder = paying?.id ?? (board && view === 'order' ? currentOrder(board, target)?.id : null) ?? null;
   const guestScreen = useGuestScreen(board?.outlet.id, guestOrder, payment);
 
+  if (maySell && selling) {
+    return <OfflineDesk online={!offline && Boolean(board)} since={lostAt ?? Date.now()} canLeave={Boolean(board)} onLeave={() => setSelling(false)} />;
+  }
   if (!board) {
     return (
       <div className="min-h-dvh flex items-center justify-center p-4">
@@ -247,6 +293,7 @@ function Workspace() {
         views={views}
         board={board}
         offline={offline}
+        onSellOffline={maySell ? () => setSelling(true) : undefined}
         readyCount={board.orders.filter((o) => orderStage(o) === 'ready').length}
         onView={setView}
         onDrawer={() => setDrawer(true)}

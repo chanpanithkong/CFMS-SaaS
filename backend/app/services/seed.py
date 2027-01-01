@@ -47,6 +47,7 @@ from app.models.rec_inv_pur_cnt_crm_dlv_rpt import (
     Supplier,
     UsageEvent,
 )
+from app.services.entitlements import ensure_subscription
 from app.services.common import compute_trading_date, post_balanced_journal, record_audit_event
 
 
@@ -86,6 +87,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
     db.add(tenant)
     await db.flush()
     await enter_tenant(db, tenant.id)
+    await ensure_subscription(db, tenant)
     db.add(TenantDomain(tenant_id=tenant.id, hostname=f"ictbmc.{settings.BASE_DOMAIN}", verified_at=now, is_primary=True))
     db.add(LifecycleEvent(tenant_id=tenant.id, to_status="active", reason_code="client_request", note="Demonstration company", effective_at=now))
 
@@ -491,7 +493,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
     po_01 = PurchaseOrder(
         tenant_id=tenant.id,
         created_by=buyer_user.id,
-        doc_no="PP01-PO-2026-0001",
+        doc_no=f"PP01-PO-{bdate.year}-0001",
         status="received",
         supplier_id=sup_coffee.id,
         outlet_id=pp01.id,
@@ -517,7 +519,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=stock_user.id,
-        doc_no="PP01-GRN-2026-0001",
+        doc_no=f"PP01-GRN-{bdate.year}-0001",
         status="posted",
         purchase_id=po_01.id,
         location_id=loc_prep_pp.id,
@@ -1044,7 +1046,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=cashier_user.id,
-        doc_no="PP01-SHF-2026-0001",
+        doc_no=f"PP01-SHF-{bdate.year}-0001",
         status="open",
         terminal_id=term_pp01.id,
         cashier_id=cashier_user.id,
@@ -1072,7 +1074,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=cashier_user.id,
-        doc_no="PP01-ORD-2026-0017",
+        doc_no=f"PP01-ORD-{bdate.year}-0017",
         status="fulfilled",
         terminal_id=term_pp01.id,
         channel="takeaway",
@@ -1157,7 +1159,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=cashier_user.id,
-        doc_no="PP01-CHK-2026-0017",
+        doc_no=f"PP01-CHK-{bdate.year}-0017",
         status="settled",
         order_id=ord_a017.id,
         currency="USD",
@@ -1185,7 +1187,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=cashier_user.id,
-        doc_no="PP01-TND-2026-0001",
+        doc_no=f"PP01-TND-{bdate.year}-0001",
         status="applied",
         check_id=chk_a017.id,
         shift_id=shift_pp.id,
@@ -1201,7 +1203,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=cashier_user.id,
-        doc_no="PP01-TND-2026-0002",
+        doc_no=f"PP01-TND-{bdate.year}-0002",
         status="applied",
         check_id=chk_a017.id,
         shift_id=shift_pp.id,
@@ -1228,7 +1230,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
                 tender_id=tnd_cash.id,
                 signed_amount=Decimal("4.0000"),
                 reason_code="sale",
-                event_ref="TND:PP01-TND-2026-0001",
+                event_ref=f"TND:PP01-TND-{bdate.year}-0001",
             ),
             CashEntry(
                 tenant_id=tenant.id,
@@ -1292,7 +1294,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         outlet_id=pp01.id,
         station_id=bar_pp.id,
         order_id=ord_a017.id,
-        doc_no="PP01-TKT-2026-0001",
+        doc_no=f"PP01-TKT-{bdate.year}-0001",
         status="ready",
         send_key="seed:a017:rev1",
         send_revision=1,
@@ -1306,7 +1308,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         outlet_id=pp01.id,
         station_id=kit_pp.id,
         order_id=ord_a017.id,
-        doc_no="PP01-TKT-2026-0002",
+        doc_no=f"PP01-TKT-{bdate.year}-0002",
         status="ready",
         send_key="seed:a017:rev1",
         send_revision=1,
@@ -1417,7 +1419,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=server_user.id,
-        doc_no="PP01-SES-2026-0001",
+        doc_no=f"PP01-SES-{bdate.year}-0001",
         status="open",
         table_id=tables_created["T04"].id,
         server_id=server_user.id,
@@ -1432,7 +1434,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
         tenant_id=tenant.id,
         outlet_id=pp01.id,
         created_by=server_user.id,
-        doc_no="PP01-ORD-2026-0018",
+        doc_no=f"PP01-ORD-{bdate.year}-0018",
         status="submitted",
         terminal_id=term_pp01.id,
         channel="delivery",
@@ -1463,7 +1465,7 @@ async def seed_initial_data(db: AsyncSession) -> dict[str, str]:
             tenant_id=tenant.id,
             outlet_id=pp01.id,
             created_by=server_user.id,
-            doc_no="PP01-DSP-2026-0001",
+            doc_no=f"PP01-DSP-{bdate.year}-0001",
             status="ready",
             order_id=ord_ext17.id,
             courier_ref="C-04",

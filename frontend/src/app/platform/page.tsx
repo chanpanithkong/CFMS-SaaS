@@ -26,14 +26,21 @@ export default function CompaniesPage() {
   const { may } = usePlatform();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [plan, setPlan] = useState("");
+  const [plans, setPlans] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [banner, setBanner] = useState<BannerState>(null);
 
+  const seesPlans = may("PLN", "V");
+  useEffect(() => {
+    if (seesPlans) platformFetch("/plans").then((res) => setPlans([...new Set<string>(res.data.map((p: any) => p.code))])).catch(() => {});
+  }, [seesPlans]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      platformFetch(`/tenants?${new URLSearchParams({ q, status, page: String(page) })}`)
+      platformFetch(`/tenants?${new URLSearchParams({ q, status, plan, page: String(page) })}`)
         .then((res) => {
           setRows(res.items);
           setTotal(res.total);
@@ -41,7 +48,7 @@ export default function CompaniesPage() {
         .catch((err) => setBanner({ tone: "danger", text: err?.message }));
     }, 200);
     return () => clearTimeout(timer);
-  }, [q, status, page]);
+  }, [q, status, plan, page]);
 
   return (
     <div className="space-y-6">
@@ -65,6 +72,11 @@ export default function CompaniesPage() {
         actions={
           <>
             <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search name, code or address" aria-label={tr("Search name, code or address")} />
+            {seesPlans ? (
+              <div className="w-40">
+                <Select value={plan} onChange={(v) => { setPlan(v); setPage(1); }} options={[{ value: "", label: "All plans" }, ...plans.map((p) => ({ value: p, label: p }))]} />
+              </div>
+            ) : null}
             <div className="w-44">
               <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES} />
             </div>

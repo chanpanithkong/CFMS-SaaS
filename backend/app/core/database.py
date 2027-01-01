@@ -38,10 +38,10 @@ def sessions_for(tenant_id: uuid.UUID) -> async_sessionmaker[AsyncSession]:
 
 async def get_db(request: Request) -> AsyncGenerator[AsyncSession, None]:
     """A session that sees only the company whose address was opened (BR-AUT-01)."""
-    from app.core.tenancy import open_workspace, request_host
+    from app.core.tenancy import open_request
 
     async with AsyncSessionLocal() as session:
-        await open_workspace(session, request_host(request))
+        await open_request(session, request)
         yield session
 
 

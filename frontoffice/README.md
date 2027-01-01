@@ -18,6 +18,14 @@ The screens follow the permissions of the account.
 | Administrator | Everything |
 | Other roles | A link to the back office |
 
+## Selling without internet
+
+`src/lib/offline/` and `public/sw.js`. While the server answers, the tablet of the cashier holds signed limits, a copy of the menu and a block of receipt numbers. Without a connection it sells for cash and prints the receipt and one slip for each station on its own printer. See "Selling without internet" in the README of the whole system.
+
+- `pricing.ts` counts a bill like `backend/app/services/pricing.py`. Change both together; `backend/tests/test_offline_pricing.py` compares them.
+- `store.ts` keeps everything encrypted in the browser's database.
+- `sw.js` keeps only the app itself, never data. It is active in the built app only, not with `npm run dev`.
+
 ## PIN sign-in on a shared tablet
 
 1. Sign in once with your password.

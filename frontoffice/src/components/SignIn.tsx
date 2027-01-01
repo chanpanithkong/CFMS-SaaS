@@ -1,11 +1,11 @@
 'use client';
 
 import { ArrowLeft, Coffee, KeyRound, Lock, LogOut, Users } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, api, deviceToken, type Tokens } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { useSession } from '../lib/session';
-import type { PinPerson } from '../lib/types';
+import type { Me, PinPerson } from '../lib/types';
 import { Spinner } from '../lib/useBusy';
 import { DisplayMenu, FullscreenButton, LanguageMenu } from './HeaderMenus';
 import { PinPad } from './PinPad';
@@ -68,16 +68,20 @@ export function CardPage({ children }: { children: ReactNode }) {
 }
 
 /** The people who may use a PIN on this tablet; undefined while the names are on their way. */
-function usePeople() {
+/** me: without internet only the person who was working here can go on, if this tablet knows the PIN */
+function usePeople(me?: Me | null) {
   const [people, setPeople] = useState<PinPerson[] | undefined>(undefined);
   useEffect(() => {
     let gone = false;
     const token = deviceToken();
     const names = token ? api<PinPerson[]>('/auth/pin/people', { method: 'POST', auth: false, body: { device_token: token } }) : Promise.resolve([]);
-    names.catch(() => []).then((list) => !gone && setPeople(list));
+    const alone = me?.pin?.set ? [{ id: me.user.id, full_name: me.user.full_name || me.user.login_name, full_name_km: me.user.full_name_km, blocked: false }] : [];
+    names.catch((err) => (err instanceof ApiError && err.status === 0 ? alone : [])).then((list) => !gone && setPeople(list));
     return () => {
       gone = true;
     };
+    // Read once, when the screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return people;
 }
@@ -210,6 +214,8 @@ function PasswordSignIn({ onNames }: { onNames?: () => void }) {
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** The password leaves the screen before the second step */
+  const typed = useRef('');
 
   // Testing only: empty unless QUICK_LOGIN is on and this is the computer that runs the system
   const [quick, setQuick] = useState<string[]>([]);
@@ -246,9 +252,10 @@ function PasswordSignIn({ onNames }: { onNames?: () => void }) {
         setPassword('');
       } else if (answer.mfa_required) {
         setChallenge(answer.challenge_token);
+        typed.current = password;
         setPassword('');
       } else {
-        await signIn(answer as Tokens, true);
+        await signIn(answer as Tokens, change ? own : password || typed.current);
       }
     } catch (err) {
       // A step that expired starts again from the first screen
@@ -350,7 +357,7 @@ function PasswordSignIn({ onNames }: { onNames?: () => void }) {
 export function LockScreen() {
   const { t, errorText, pick } = useI18n();
   const { me, locked, unlock, signOut, signInWithPin } = useSession();
-  const people = usePeople();
+  const people = usePeople(me);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

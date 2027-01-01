@@ -114,7 +114,6 @@ async def _issue_session_bundle(
     request: Request,
     family_id: str | None = None,
 ) -> dict[str, Any]:
-    refuse_if_suspended(workspace(db))
     now = datetime.now(timezone.utc)
     grants = (
         await db.execute(
@@ -135,6 +134,7 @@ async def _issue_session_bundle(
             or now < (g.valid_until.replace(tzinfo=timezone.utc) if not g.valid_until.tzinfo else g.valid_until)
         )
     ]
+    refuse_if_suspended(workspace(db), {g.role_code for g in valid_grants})
     out_ids = sorted({g.outlet_id for g in valid_grants}, key=str)
     outlets = (
         (await db.execute(select(Outlet).where(Outlet.id.in_(out_ids)))).scalars().all()
@@ -488,6 +488,7 @@ async def get_me(ctx: CurrentUserContext = Depends(get_current_user), db: AsyncS
             "outlets": [serialize_model(o) for o in outlets],
             "terminals": [serialize_model(t) for t in terminals],
             "tenant": serialize_model(tenant) if tenant else None,
+            "support": ctx.support,
         }
     )
 

@@ -23,13 +23,14 @@ TRANSITIONS: dict[str, set[str]] = {
     "active": {"past_due", "closing"},
     "past_due": {"active", "restricted"},
     "restricted": {"active", "suspended"},
-    "suspended": {"active", "closed"},
+    # trial: a second one, which only the operator can give (BR-SUB-01)
+    "suspended": {"active", "trial", "closed"},
     "closing": {"active", "closed"},
     "closed": {"erased"},
     "erased": set(),
 }
 # These wait for the next trading cutoff, so open checks can be settled and the shift closed
-AFTER_SERVICE = {"restricted", "suspended"}
+AFTER_SERVICE = {"restricted", "suspended", "closing"}
 REASONS = {"payment", "client_request", "abuse", "trial_end", "support"}
 
 

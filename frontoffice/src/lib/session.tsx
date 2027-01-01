@@ -18,6 +18,7 @@ import {
   writeStore,
   type Tokens,
 } from './api';
+import { checkSecret, knownPerson, letGo, rememberSecret } from './offline/desk';
 import type { Me } from './types';
 
 const LAST_TOUCH = 'cfms_fo_last_touch';
@@ -30,12 +31,15 @@ interface Session {
   /** idle: nobody touched the screen; switch: somebody asked for another person */
   locked: false | 'idle' | 'switch';
   can: (module: string, action?: string) => boolean;
-  /** withPassword: the person typed the password, so a PIN may be offered */
-  signIn: (tokens: Tokens, withPassword?: boolean) => Promise<void>;
+  /** password: what the person typed, if they did; then a PIN may be offered */
+  signIn: (tokens: Tokens, password?: string) => Promise<void>;
   /** Somebody without a PIN has just used the password */
   pinOffered: boolean;
   closePinOffer: () => void;
   signOut: () => Promise<void>;
+  /** Somebody wanted to sign out while receipts made without internet are still on this tablet */
+  mustStay: boolean;
+  stayed: () => void;
   switchOutlet: (id: string) => Promise<void>;
   unlock: (secret: { password: string } | { pin: string }) => Promise<void>;
   lock: () => void;
@@ -54,6 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [locked, setLocked] = useState<Session['locked']>(false);
 
   const [pinOffered, setPinOffered] = useState(false);
+  const [mustStay, setMustStay] = useState(false);
 
   const load = useCallback(async () => {
     if (!hasTokens()) return setMe(null);
@@ -61,8 +66,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(await api<Me>('/auth/me'));
       setOffline(false);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) setMe(null);
-      else setOffline(true);
+      if (err instanceof ApiError && err.status === 401) return setMe(null);
+      setOffline(true);
+      // The app was opened without internet: whoever holds the offline lease of this tablet may go on selling
+      const known = await knownPerson().catch(() => null);
+      if (known) setMe((now) => now ?? known);
     }
   }, []);
 
@@ -70,6 +78,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSignedOutHandler(() => setMe(null));
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!offline) return;
+    const timer = setInterval(() => void load(), 15_000);
+    return () => clearInterval(timer);
+  }, [offline, load]);
 
   // Another window of this app switched the person: this one shows the same person
   const myId = me?.user.id;
@@ -122,26 +136,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       pinOffered,
       closePinOffer: () => setPinOffered(false),
-      signIn: async (tokens, withPassword = false) => {
+      signIn: async (tokens, password) => {
         storeTokens(tokens);
         writeStore(LAST_TOUCH, String(Date.now()));
         const next = await api<Me>('/auth/me');
         setLocked(false);
-        setPinOffered(withPassword && Boolean(next.pin?.allowed && !next.pin.set));
+        setPinOffered(Boolean(password && next.pin?.allowed && !next.pin.set));
         setMe(next);
+        if (password) void rememberSecret(next.user.id, 'password', password).catch(() => {});
       },
       signOut: async () => {
+        if (!(await letGo().catch(() => true))) return setMustStay(true);
         await post('/auth/logout').catch(() => {});
         clearTokens();
         setLocked(false);
         setPinOffered(false);
         setMe(null);
       },
+      mustStay,
+      stayed: () => setMustStay(false),
       switchOutlet: async (id) => {
         if (await refreshTokens(id)) await load();
       },
       unlock: async (secret) => {
-        await post('/auth/unlock', secret);
+        const [kind, text] = 'pin' in secret ? (['pin', secret.pin] as const) : (['password', secret.password] as const);
+        try {
+          await api('/auth/unlock', { method: 'POST', body: secret, timeout: 10_000 });
+          if (me) void rememberSecret(me.user.id, kind, text).catch(() => {});
+        } catch (err) {
+          if (!(err instanceof ApiError && err.status === 0) || !me) throw err;
+          // Without internet this tablet checks it itself, with a few tries only
+          const right = await checkSecret(me.user.id, kind, text);
+          if (right === null) throw err;
+          if (right !== true) throw new ApiError(403, right ? 'WRONG_OFFLINE' : 'BLOCKED_OFFLINE', '', { tries_left: right });
+        }
         writeStore(LAST_TOUCH, String(Date.now()));
         setLocked(false);
       },
@@ -157,6 +185,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setLocked(false);
         setPinOffered(false);
         setMe(next);
+        void rememberSecret(userId, 'pin', pin).catch(() => {});
       },
       setPin: async (password, pin) => {
         const { device_token } = await post<{ device_token: string }>('/auth/pin', { password, pin, device_token: deviceToken() });
@@ -170,7 +199,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       forgetDevice: () => post('/auth/pin/forget-device', { device_token: deviceToken() }),
       retry: () => void load(),
     }),
-    [me, offline, locked, pinOffered, load],
+    [me, offline, locked, pinOffered, mustStay, load],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

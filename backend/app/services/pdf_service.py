@@ -16,12 +16,13 @@ _FONT_NAME = "Helvetica"
 
 
 def _ensure_font() -> str:
+    """One font with Latin and Khmer. `shaping` in the styles joins the Khmer letters; without it the subscripts stand alone."""
     global _FONT_REGISTERED, _FONT_NAME
     if _FONT_REGISTERED:
         return _FONT_NAME
     candidates = [
-        "/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/khmeros/KhmerOSsiemreap.ttf",
+        "/usr/share/fonts/truetype/khmeros/KhmerOS.ttf",
         "C:/Windows/Fonts/LeelawUI.ttf",
         "C:/Windows/Fonts/KhmerUI.ttf",
         "C:/Windows/Fonts/arialuni.ttf",
@@ -29,7 +30,11 @@ def _ensure_font() -> str:
     for path in candidates:
         if os.path.exists(path) and path.lower().endswith(".ttf"):
             try:
-                pdfmetrics.registerFont(TTFont("KhmerCapable", path))
+                font = TTFont("KhmerCapable", path, shapable=True)
+                # Noto Sans Khmer has no Latin letters: a receipt in it is a page of empty boxes
+                if any(ord(sign) not in font.face.charToGlyph for sign in "Aaz09.$កសរ្ា"):
+                    continue
+                pdfmetrics.registerFont(font)
                 _FONT_NAME = "KhmerCapable"
                 break
             except Exception:
@@ -58,10 +63,10 @@ def render_report_pdf(
         title=title,
     )
     styles = getSampleStyleSheet()
-    h1 = ParagraphStyle("H1", parent=styles["Heading1"], fontName=font_name, fontSize=15, textColor=colors.HexColor("#0f172a"))
-    sub = ParagraphStyle("Sub", parent=styles["Normal"], fontName=font_name, fontSize=9, textColor=colors.HexColor("#475569"))
-    cell_style = ParagraphStyle("Cell", parent=styles["Normal"], fontName=font_name, fontSize=8, leading=10)
-    hdr_style = ParagraphStyle("Hdr", parent=styles["Normal"], fontName=font_name, fontSize=8, leading=10, textColor=colors.white)
+    h1 = ParagraphStyle("H1", parent=styles["Heading1"], fontName=font_name, shaping=1, fontSize=15, textColor=colors.HexColor("#0f172a"))
+    sub = ParagraphStyle("Sub", parent=styles["Normal"], fontName=font_name, shaping=1, fontSize=9, textColor=colors.HexColor("#475569"))
+    cell_style = ParagraphStyle("Cell", parent=styles["Normal"], fontName=font_name, shaping=1, fontSize=8, leading=10)
+    hdr_style = ParagraphStyle("Hdr", parent=styles["Normal"], fontName=font_name, shaping=1, fontSize=8, leading=10, textColor=colors.white)
 
     story: list[Any] = [
         Paragraph(escape(f"{company} — {title}" if company else title), h1),
@@ -110,6 +115,41 @@ def render_report_pdf(
     return buf.getvalue()
 
 
+def render_invoice_pdf(kind: str, doc_no: str, facts: list[tuple[str, str]], operator: dict[str, str], client: dict[str, str], lines: list[tuple[str, str, str, str]], totals: list[tuple[str, str]], notes: list[str]) -> bytes:
+    """An invoice or credit note of the operator to a company. Labels in English and Khmer."""
+    font = _ensure_font()
+    base = getSampleStyleSheet()["Normal"]
+    head = ParagraphStyle("IH", parent=base, fontName=font, shaping=1, fontSize=17, leading=22)
+    text = ParagraphStyle("IT", parent=base, fontName=font, shaping=1, fontSize=9, leading=13)
+    small = ParagraphStyle("IS", parent=text, fontSize=8, leading=11.5, textColor=colors.HexColor("#475569"))
+    right = ParagraphStyle("IR", parent=text, alignment=2)
+    white = ParagraphStyle("IW", parent=text, textColor=colors.white)
+
+    def party(title: str, who: dict[str, str]) -> list[Any]:
+        rows = [Paragraph(title, small), Paragraph(f"<b>{escape(who.get('name') or '')}</b>", text)]
+        rows += [Paragraph(escape(line), text) for line in (who.get("address"), who.get("email")) if line]
+        return rows + ([Paragraph(f"Tax No. / លេខអត្តសញ្ញាណកម្មសារពើពន្ធ: {escape(who['tax_id'])}", text)] if who.get("tax_id") else [])
+
+    width = 178 * mm
+    plain = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]
+    story: list[Any] = [
+        Table([[Paragraph(escape(kind), head), Paragraph(f"<b>{escape(doc_no)}</b>", right)]], colWidths=[width * 0.65, width * 0.35], style=TableStyle(plain)), Spacer(1, 5 * mm),
+        Table([[party("From / ពី", operator), party("To / ជូនចំពោះ", client)]], colWidths=[width / 2] * 2, style=TableStyle(plain)), Spacer(1, 5 * mm),
+        Table([[Paragraph(escape(a), small), Paragraph(escape(b), text)] for a, b in facts], colWidths=[width * 0.35, width * 0.65], style=TableStyle(plain)), Spacer(1, 5 * mm),
+    ]
+    table = [[Paragraph(h, white) for h in ("Description / បរិយាយ", "Quantity / ចំនួន", "Price / តម្លៃ", "Amount / ទឹកប្រាក់")]]
+    table += [[Paragraph(escape(a), text), *(Paragraph(escape(x), right) for x in rest)] for a, *rest in lines]
+    story.append(Table(table, colWidths=[width * 0.46, width * 0.18, width * 0.18, width * 0.18], repeatRows=1, style=TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")), ("LINEBELOW", (0, 1), (-1, -1), 0.35, colors.HexColor("#cbd5e1")), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ])))
+    story += [Spacer(1, 3 * mm), Table([[Paragraph(escape(a), right), Paragraph(f"<b>{escape(b)}</b>", right)] for a, b in totals], colWidths=[width * 0.76, width * 0.24], style=TableStyle(plain))]
+    for note in notes:
+        story += [Spacer(1, 4 * mm), Paragraph(escape(note).replace("\n", "<br/>"), small)]
+    buf = io.BytesIO()
+    SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=16 * mm, bottomMargin=16 * mm, title=f"{kind} {doc_no}").build(story)
+    return buf.getvalue()
+
+
 def render_receipt_80mm_pdf(receipt_no: str, snapshot: dict[str, Any], is_reprint: bool = False) -> bytes:
     """The receipt as it was issued, on one 80 mm strip as long as its content."""
     font = _ensure_font()
@@ -117,8 +157,8 @@ def render_receipt_80mm_pdf(receipt_no: str, snapshot: dict[str, Any], is_reprin
     margin = 4 * mm
     inner = width - 2 * margin
     base = getSampleStyleSheet()["Normal"]
-    head = ParagraphStyle("RT", parent=base, fontName=font, fontSize=10, leading=14, alignment=1)
-    text = ParagraphStyle("RM", parent=base, fontName=font, fontSize=7.5, leading=10.5)
+    head = ParagraphStyle("RT", parent=base, fontName=font, shaping=1, fontSize=10, leading=14, alignment=1)
+    text = ParagraphStyle("RM", parent=base, fontName=font, shaping=1, fontSize=7.5, leading=10.5)
     small = ParagraphStyle("RS", parent=text, fontSize=6.5, leading=9, leftIndent=3 * mm)
     right = ParagraphStyle("RR", parent=text, alignment=2)
     centre = ParagraphStyle("RC", parent=text, alignment=1)
@@ -153,6 +193,8 @@ def render_receipt_80mm_pdf(receipt_no: str, snapshot: dict[str, Any], is_reprin
         Paragraph(f"Receipt: {escape(receipt_no)}", text),
         Paragraph(f"Trading date: {escape(str(snapshot.get('business_date', '')))} · {escape(str(snapshot.get('channel', '')).replace('_', ' '))}", text),
     ]
+    if snapshot.get("offline"):
+        story.append(Paragraph("Issued offline · ចេញដោយគ្មានអ៊ីនធឺណិត", text))
     if snapshot.get("pickup_no"):
         story.append(Paragraph(f"Pickup code: {escape(str(snapshot['pickup_no']))}", text))
     if snapshot.get("share_of"):
